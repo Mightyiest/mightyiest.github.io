@@ -2,7 +2,7 @@
 
 Monochrome visual archive and engineering monograph by **Neil Albert Germio** — covering 3D direction, Generative AI commercial production, graphic design, and shipped desktop software.
 
-**Live Archive:** https://mightyiest.github.io/mightyiest-portfolio/
+**Live Archive:** https://mightyiest.github.io/
 
 ## Sections
 
