@@ -130,7 +130,7 @@ export const SufferTypeTester: React.FC<SufferTypeTesterProps> = ({
         </label>
       </div>
 
-      <div className="mt-4 border border-white/12 bg-black px-4 py-4 transition-colors focus-within:border-white/40 sm:px-5 sm:py-5">
+      <div className="mt-4 border border-white/12 bg-black transition-colors focus-within:border-white/40">
         <textarea
           ref={inputRef}
           rows={1}
@@ -145,7 +145,9 @@ export const SufferTypeTester: React.FC<SufferTypeTesterProps> = ({
             fontStyle: 'italic',
             fontWeight: 400,
             fontSize: `${fontSize}px`,
-            lineHeight: 1.28,
+            lineHeight: 1.42,
+            padding: '0.32em 0.45em 0.36em 0.45em',
+            boxSizing: 'border-box',
             fontFeatureSettings: featureSettings,
             fontVariantLigatures:
               ligatureMode === 'long'
