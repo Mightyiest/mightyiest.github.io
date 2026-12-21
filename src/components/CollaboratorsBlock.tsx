@@ -81,33 +81,21 @@ export const CollaboratorsBlock: React.FC<CollaboratorsBlockProps> = ({
     }
   };
 
+  const headingLabel = isSingle
+    ? 'MIGHTIEST COLLECTIVE // COLLABORATOR'
+    : 'MIGHTIEST COLLECTIVE // COLLABORATORS';
   const countLabel = `${String(COLLABORATORS.length).padStart(2, '0')} ${
-    COLLABORATORS.length === 1 ? 'SPECIALIST' : 'SPECIALISTS'
+    isSingle ? 'SPECIALIST' : 'SPECIALISTS'
   }`;
 
   return (
-    <div className="mx-auto mt-16 max-w-4xl">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3 font-mono text-[10px] tracking-[0.24em] text-[#626268] uppercase">
-        <span>MIGHTIEST COLLECTIVE // TRUSTED COLLABORATORS</span>
+    <div className="mt-4 w-full">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-white/12 pb-1.5 font-mono text-[9px] tracking-[0.24em] text-[#7B7B82] uppercase">
+        <span>{headingLabel}</span>
         <span>{countLabel}</span>
       </div>
 
-      <ScrollFocusBlock
-        as="p"
-        strength="subtle"
-        className="font-sans text-[15px] leading-[1.55] font-normal text-[#8E8E93] sm:text-base"
-      >
-        All featured works in this portfolio are directed and built by Neil Albert Germio. For
-        expanded client scopes across WordPress, Wix CMS/Velo, workflow automations, and
-        ongoing technical operations, MIGHTIEST partners with vetted specialists—hover a dossier
-        to preview their live portfolio.
-      </ScrollFocusBlock>
-
-      <div
-        className={`mt-6 ${
-          isSingle ? 'grid grid-cols-1 gap-6' : 'grid grid-cols-1 gap-6 md:grid-cols-2'
-        }`}
-      >
+      <div className={isSingle ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 gap-3 xl:grid-cols-2'}>
         {COLLABORATORS.map((member) => {
           const hasPreview = Boolean(member.portfolioPreview);
           return (
@@ -117,14 +105,10 @@ export const CollaboratorsBlock: React.FC<CollaboratorsBlockProps> = ({
                 onPointerEnter={(e) => handleCardEnter(e, member)}
                 onPointerMove={handleCardMove}
                 onPointerLeave={() => handleCardLeave(member)}
-                className={`group rounded-none border border-white/15 bg-black p-5 transition-colors duration-500 hover:border-white/35 sm:p-7 ${
-                  isSingle
-                    ? 'grid grid-cols-1 gap-6 md:grid-cols-12 md:items-center md:gap-8'
-                    : 'flex h-full flex-col gap-6'
-                }`}
+                className="group flex flex-col gap-4 rounded-none border border-white/12 bg-black p-3.5 transition-colors duration-500 hover:border-white/35 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5 sm:p-4 lg:flex-nowrap"
               >
-                {/* Portrait / Obsidian Unrevealed Dossier Frame */}
-                <div className={isSingle ? 'mx-auto w-full max-w-[230px] md:col-span-4 md:max-w-none' : 'mx-auto w-full max-w-[220px]'}>
+                {/* Compact Portrait Frame */}
+                <div className="w-24 shrink-0 sm:w-[116px]">
                   {member.portfolioUrl ? (
                     <a
                       href={member.portfolioUrl}
@@ -147,98 +131,91 @@ export const CollaboratorsBlock: React.FC<CollaboratorsBlockProps> = ({
                   )}
                 </div>
 
-                {/* Specialist Dossier Details */}
-                <div className={isSingle ? 'md:col-span-8' : 'flex flex-1 flex-col'}>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] tracking-[0.22em] text-[#8E8E93] uppercase">
-                    <span>{member.code}</span>
-                    {member.credential && (
-                      <>
-                        <span className="text-white/25">·</span>
-                        <span className="text-[#D4D4D8]">{member.credential}</span>
-                      </>
-                    )}
+                {/* Middle Details */}
+                <div className="min-w-0 flex-1 text-left sm:min-w-[260px]">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <h3 className="font-serif text-2xl leading-[1.1] font-light tracking-[-0.01em] text-white sm:text-[26px]">
+                      {member.name}
+                    </h3>
+                    <p className="font-mono text-[10px] tracking-[0.16em] text-[#D4D4D8] uppercase">
+                      {member.credential
+                        ? `${member.credential} · ${member.role}`
+                        : member.role}
+                    </p>
                   </div>
 
-                  <h3 className="mt-2 font-serif text-3xl font-light tracking-[-0.01em] text-white sm:text-4xl">
-                    {member.name}
-                  </h3>
-
-                  <p className="mt-1.5 font-mono text-[11px] tracking-[0.16em] text-[#D4D4D8] uppercase">
-                    {member.role}
-                  </p>
-
-                  <p className="mt-4 font-sans text-[15px] leading-[1.55] font-normal text-[#A6A6AB]">
+                  <p className="mt-1.5 line-clamp-2 max-w-3xl font-sans text-[13px] leading-[1.45] font-normal text-[#A6A6AB]">
                     {member.bio}
                   </p>
 
-                  {/* Specialty Chips */}
-                  <div className="mt-5 flex flex-wrap gap-2">
+                  {/* Inline Specialty Chips */}
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {member.specialties.map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-none border border-white/15 bg-[#050505] px-2.5 py-1 font-mono text-[9px] tracking-[0.18em] text-[#D4D4D8] uppercase"
+                        className="rounded-none border border-white/15 bg-[#050505] px-2 py-0.5 font-mono text-[9px] tracking-[0.16em] text-[#D4D4D8] uppercase"
                       >
                         {tag}
                       </span>
                     ))}
                   </div>
+                </div>
 
-                  {/* Actions */}
-                  <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
-                    {member.portfolioUrl && (
-                      <a
-                        href={member.portfolioUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        data-cursor="VISIT"
-                        className="inline-flex items-center gap-2 rounded-none border border-white/25 bg-black px-4 py-2.5 font-mono text-[10px] tracking-[0.2em] text-white uppercase transition-colors duration-300 hover:border-white hover:bg-white hover:text-black"
-                      >
-                        <span>VIEW PORTFOLIO</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </a>
-                    )}
-
-                    <button
-                      type="button"
-                      onPointerEnter={(e) => {
-                        e.stopPropagation();
-                        if (member.portfolioPreview) {
-                          hidePreview(`collab-${member.id}`);
-                        }
-                      }}
-                      onPointerLeave={(e) => {
-                        if (e.pointerType === 'mouse' && member.portfolioPreview) {
-                          showPreview(
-                            toWebPayload(member, member.portfolioPreview),
-                            e.clientX,
-                            e.clientY
-                          );
-                        }
-                      }}
-                      onClick={() => {
-                        hidePreview();
-                        onInquireCollaborator(member);
-                      }}
-                      data-cursor="INQUIRE"
-                      className="inline-flex items-center gap-2 rounded-none border border-white/15 bg-[#050505] px-4 py-2.5 font-mono text-[10px] tracking-[0.2em] text-[#D4D4D8] uppercase transition-colors duration-300 hover:border-white hover:text-white"
+                {/* Right / Bottom Compact Actions */}
+                <div className="flex w-full shrink-0 flex-wrap items-center gap-2 border-t border-white/10 pt-3 lg:w-[200px] lg:flex-col lg:items-stretch lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4">
+                  {member.portfolioUrl && (
+                    <a
+                      href={member.portfolioUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-cursor="VISIT"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-none border border-white/25 bg-black px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] whitespace-nowrap text-white uppercase transition-colors duration-300 hover:border-white hover:bg-white hover:text-black"
                     >
-                      <span>INQUIRE ABOUT THIS SCOPE</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </button>
+                      <span>VIEW PORTFOLIO</span>
+                      <ArrowUpRight className="h-3 w-3 shrink-0" />
+                    </a>
+                  )}
 
-                    {member.links?.map((link) => (
-                      <a
-                        key={link.url}
-                        href={link.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-[10px] tracking-[0.18em] text-[#8E8E93] uppercase transition-colors hover:text-white"
-                      >
-                        <span>{link.label}</span>
-                        <ArrowUpRight className="h-3 w-3" />
-                      </a>
-                    ))}
-                  </div>
+                  <button
+                    type="button"
+                    onPointerEnter={(e) => {
+                      e.stopPropagation();
+                      if (member.portfolioPreview) {
+                        hidePreview(`collab-${member.id}`);
+                      }
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType === 'mouse' && member.portfolioPreview) {
+                        showPreview(
+                          toWebPayload(member, member.portfolioPreview),
+                          e.clientX,
+                          e.clientY
+                        );
+                      }
+                    }}
+                    onClick={() => {
+                      hidePreview();
+                      onInquireCollaborator(member);
+                    }}
+                    data-cursor="INQUIRE"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-none border border-white/15 bg-[#050505] px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] whitespace-nowrap text-[#D4D4D8] uppercase transition-colors duration-300 hover:border-white hover:text-white"
+                  >
+                    <span>INQUIRE</span>
+                    <ArrowUpRight className="h-3 w-3 shrink-0" />
+                  </button>
+
+                  {member.links?.map((link) => (
+                    <a
+                      key={link.url}
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center gap-1 font-mono text-[9px] tracking-[0.18em] text-[#8E8E93] uppercase transition-colors hover:text-white"
+                    >
+                      <span>{link.label}</span>
+                      <ArrowUpRight className="h-3 w-3" />
+                    </a>
+                  ))}
                 </div>
               </article>
             </ScrollFocusBlock>
@@ -256,7 +233,7 @@ const PortraitPlate: React.FC<{ member: Collaborator; isHovered: boolean }> = ({
   const { portrait, isUnrevealedPortrait, name } = member;
   return (
     <div>
-      <div className="corner-brackets rounded-none border border-white/15 bg-black p-2 transition-colors duration-500 group-hover/portrait:border-white/40 group-hover:border-white/30">
+      <div className="corner-brackets rounded-none border border-white/15 bg-black p-1 transition-colors duration-500 group-hover/portrait:border-white/40 group-hover:border-white/30">
         <div
           className="overflow-hidden bg-[#050505]"
           style={{ aspectRatio: String(portrait.aspectRatio || 0.75) }}
@@ -264,7 +241,7 @@ const PortraitPlate: React.FC<{ member: Collaborator; isHovered: boolean }> = ({
           <WatercolorImage
             src={portrait.sources.w960}
             srcSet={`${portrait.sources.w480} 480w, ${portrait.sources.w960} 960w, ${portrait.sources.w1600} 1600w`}
-            sizes="(max-width: 768px) 60vw, 240px"
+            sizes="(max-width: 640px) 96px, 116px"
             width={portrait.width}
             height={portrait.height}
             alt={
@@ -287,9 +264,11 @@ const PortraitPlate: React.FC<{ member: Collaborator; isHovered: boolean }> = ({
           />
         </div>
       </div>
-      <p className="mt-2.5 border-t border-white/10 pt-2 text-center font-mono text-[9px] tracking-[0.2em] text-[#7B7B82] uppercase">
-        {isUnrevealedPortrait ? 'PORTRAIT SEALED // UNREVEALED' : name.toUpperCase()}
-      </p>
+      {isUnrevealedPortrait && (
+        <p className="mt-1.5 text-center font-mono text-[8px] tracking-[0.18em] text-[#7B7B82] uppercase">
+          SEALED
+        </p>
+      )}
     </div>
   );
 };

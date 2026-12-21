@@ -12,6 +12,7 @@ interface SoftwareShowcaseProps {
   onOpenCase: (projectId: string) => void;
   onOpenReel: (reelId: string) => void;
   onOpenInteractiveDemo: (demoId: 'daily-wisdom') => void;
+  embedded?: boolean;
 }
 
 function getFolioGridClass(index: number, project: SoftwareProject): string {
@@ -28,6 +29,7 @@ export const SoftwareShowcase: React.FC<SoftwareShowcaseProps> = ({
   onOpenCase,
   onOpenReel,
   onOpenInteractiveDemo,
+  embedded = false,
 }) => {
   const { showPreview, movePreview, hidePreview, clearPreview } = useFloatingPreview();
 
@@ -52,38 +54,12 @@ export const SoftwareShowcase: React.FC<SoftwareShowcaseProps> = ({
     };
   }, [projects]);
 
-  return (
-    <section
-      id="engineering"
-      className="relative w-full border-t border-white/10 bg-[#020202] px-5 py-16 md:px-10 md:py-22"
+  const folioGrid = (
+    <div
+      className={`grid grid-cols-1 lg:grid-cols-12 ${
+        embedded ? 'gap-5 md:gap-6' : 'gap-6 md:gap-7'
+      }`}
     >
-      <div className="mx-auto max-w-[1440px]">
-        {/* Centered Editorial Header with Scroll Disintegration */}
-        <div className="mb-12 border-b border-white/10 pb-10 text-center md:mb-14">
-          <p className="font-mono text-[10px] tracking-[0.28em] text-[#7B7B82] uppercase">
-            II · SHIPPED SOFTWARE &amp; SYSTEMS
-          </p>
-
-          <ScrollDisintegrationText
-            as="h2"
-            align="center"
-            text="Engineered Interfaces & Tools."
-            className="mt-4 font-serif text-4xl font-light tracking-[-0.02em] text-white sm:text-5xl md:text-6xl"
-          />
-
-          <ScrollFocusBlock
-            as="p"
-            strength="editorial"
-            className="mx-auto mt-7 max-w-lg font-sans text-[17px] leading-[1.48] font-medium tracking-[0.01em] text-[#A6A6AB] md:text-[19px]"
-          >
-            Full-stack client web apps, native utilities, spatial audio companions,
-            and offline media tools shaped from concept to release through creative
-            direction and AI-assisted workflows.
-          </ScrollFocusBlock>
-        </div>
-
-        {/* Asymmetric Archival Folio Grid */}
-        <div className="grid grid-cols-1 gap-6 md:gap-8 lg:grid-cols-12">
           {projects.map((project, index) => {
             const spanClass = getFolioGridClass(index, project);
             const isUpcoming = project.previewKind === 'upcoming-slot';
@@ -96,7 +72,7 @@ export const SoftwareShowcase: React.FC<SoftwareShowcaseProps> = ({
                   strength="liquid"
                   className={spanClass}
                 >
-                  <article className="group relative flex flex-col justify-between gap-6 border border-white/10 bg-[#050505] p-6 transition-colors duration-500 hover:border-white/25 md:flex-row md:items-end md:p-8">
+                  <article className="group relative flex flex-col justify-between gap-5 border border-white/10 bg-[#050505] p-4 transition-colors duration-500 hover:border-white/25 sm:p-5 md:flex-row md:items-end">
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-3 font-mono text-[9px] tracking-[0.22em] text-[#8E8E93] uppercase sm:text-[10px]">
                         <span className="text-[#D4D4D8]">{project.folio}</span>
@@ -110,16 +86,16 @@ export const SoftwareShowcase: React.FC<SoftwareShowcaseProps> = ({
                         </span>
                       </div>
 
-                      <h3 className="mt-3 font-serif text-2xl font-light tracking-[-0.01em] text-white sm:text-3xl">
+                      <h3 className="mt-2.5 font-serif text-2xl font-light tracking-[-0.01em] text-white sm:text-3xl">
                         {project.title}
                       </h3>
                       <p className="mt-0.5 font-serif text-sm italic text-[#8E8E93]">
                         {project.subtitle}
                       </p>
-                      <p className="mt-3 max-w-3xl font-sans text-[15px] leading-[1.45] font-normal text-[#B0B0B6] sm:text-base">
+                      <p className="mt-2 line-clamp-2 max-w-3xl font-sans text-[14px] leading-[1.45] font-normal text-[#B0B0B6] sm:text-[15px]">
                         {project.summary}
                       </p>
-                      <p className="mt-4 font-mono text-[10px] tracking-[0.16em] text-[#7B7B82] uppercase">
+                      <p className="mt-3 font-mono text-[10px] tracking-[0.16em] text-[#7B7B82] uppercase">
                         {project.stack.slice(0, 4).join(' · ')}
                       </p>
                     </div>
@@ -184,16 +160,16 @@ export const SoftwareShowcase: React.FC<SoftwareShowcaseProps> = ({
                     <AutoCaptionPreview
                       className={
                         isLead
-                          ? 'min-h-[240px] sm:min-h-[260px] lg:h-[264px]'
-                          : 'min-h-[220px] sm:min-h-[245px]'
+                          ? 'min-h-[200px] sm:min-h-[220px] lg:h-[220px]'
+                          : 'min-h-[190px] sm:min-h-[210px]'
                       }
                     />
                   ) : project.previewKind === 'image' && project.media ? (
                     <div
                       className={`relative w-full overflow-hidden bg-[#040404] ${
                         isLead
-                          ? 'aspect-[16/10] lg:h-[264px] lg:aspect-auto'
-                          : 'aspect-[16/10]'
+                          ? 'aspect-[16/10] lg:h-[220px] lg:aspect-auto'
+                          : 'aspect-[16/10] lg:h-[220px] lg:aspect-auto'
                       }`}
                     >
                       <img
@@ -230,26 +206,26 @@ export const SoftwareShowcase: React.FC<SoftwareShowcaseProps> = ({
                 </button>
 
                 {/* Plate Content */}
-                <div className="flex flex-1 flex-col justify-between p-5 sm:p-6 md:p-7">
+                <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
                   <div>
-                    <h3 className="font-serif text-2xl font-light tracking-[-0.01em] text-white sm:text-3xl">
+                    <h3 className="font-serif text-xl font-light tracking-[-0.01em] text-white sm:text-2xl">
                       {project.title}
                     </h3>
                     <p className="mt-0.5 font-serif text-sm italic text-[#8E8E93]">
                       {project.subtitle}
                     </p>
 
-                    <p className="mt-3 font-sans text-[15px] leading-[1.45] font-normal text-[#B0B0B6] sm:text-base">
+                    <p className="mt-2.5 line-clamp-2 font-sans text-[14px] leading-[1.45] font-normal text-[#B0B0B6] sm:text-[15px]">
                       {project.summary}
                     </p>
 
-                    <p className="mt-4 font-mono text-[10px] tracking-[0.16em] text-[#7B7B82] uppercase">
+                    <p className="mt-3 font-mono text-[10px] tracking-[0.16em] text-[#7B7B82] uppercase">
                       {project.stack.slice(0, 4).join(' · ')}
                     </p>
                   </div>
 
                   {/* Action Row */}
-                  <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3.5">
                     <button
                       type="button"
                       onPointerEnter={(e) => {
@@ -421,7 +397,45 @@ export const SoftwareShowcase: React.FC<SoftwareShowcaseProps> = ({
               </ScrollFocusBlock>
             );
           })}
+    </div>
+  );
+
+  if (embedded) {
+    return folioGrid;
+  }
+
+  return (
+    <section
+      id="engineering"
+      className="relative w-full border-t border-white/10 bg-[#020202] px-5 py-16 md:px-10 md:py-22"
+    >
+      <div className="mx-auto max-w-[1440px]">
+        {/* Centered Editorial Header with Scroll Disintegration */}
+        <div className="mb-12 border-b border-white/10 pb-10 text-center md:mb-14">
+          <p className="font-mono text-[10px] tracking-[0.28em] text-[#7B7B82] uppercase">
+            II · SHIPPED SOFTWARE &amp; SYSTEMS
+          </p>
+
+          <ScrollDisintegrationText
+            as="h2"
+            align="center"
+            text="Engineered Interfaces & Tools."
+            className="mt-4 font-serif text-4xl font-light tracking-[-0.02em] text-white sm:text-5xl md:text-6xl"
+          />
+
+          <ScrollFocusBlock
+            as="p"
+            strength="editorial"
+            className="mx-auto mt-7 max-w-lg font-sans text-[17px] leading-[1.48] font-medium tracking-[0.01em] text-[#A6A6AB] md:text-[19px]"
+          >
+            Full-stack client web apps, native utilities, spatial audio companions,
+            and offline media tools shaped from concept to release through creative
+            direction and AI-assisted workflows.
+          </ScrollFocusBlock>
         </div>
+
+        {/* Asymmetric Archival Folio Grid */}
+        {folioGrid}
       </div>
     </section>
   );

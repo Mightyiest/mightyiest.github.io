@@ -1,17 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
-import { getMediaAsset, PORTRAIT_MEDIA, type MediaAsset } from '../data/gallery';
+import {
+  PORTRAIT_MEDIA,
+  SUFFER_PLATES,
+  VISUAL_ARCHIVE_PLATES,
+  getMediaAsset,
+  type MediaAsset,
+} from '../data/gallery';
+import { SOFTWARE_PROJECTS } from '../data/softwareProjects';
+import { MOTION_REELS } from '../data/reels';
 import { subscribeGlobalScroll, useLenis } from '../hooks/useLenis';
 import { useScrollLock } from '../hooks/useScrollLock';
+import type { WorkTabId } from '../hooks/useWorkTab';
 
 interface NavbarProps {
   activeSection: string;
   onOpenPlate?: (plateId: string) => void;
+  onSelectWorkTab?: (tab: WorkTabId) => void;
   onReplayIntro: () => void;
 }
 
-type PreviewKind = 'image' | 'manifesto' | 'archive-grid' | 'inquire';
+type PreviewKind = 'image' | 'work-grid' | 'inquire';
 
 interface CurtainMenuItem {
   num: string;
@@ -28,30 +38,44 @@ interface CurtainMenuItem {
   alignTop?: boolean;
 }
 
-const MANIFESTO_PREVIEW_PILLARS = [
-  { code: '01 / ARCHITECTURE', headline: 'Systems outlast surface.' },
-  { code: '02 / REDUCTION', headline: 'Contrast is the first filter.' },
-  { code: '03 / WORKFLOW', headline: 'AI-assisted craft, human intent.' },
-] as const;
+const SOFTWARE_COUNT = SOFTWARE_PROJECTS.length;
+const MOTION_REEL_COUNT = MOTION_REELS.filter(
+  (r) => r.category !== 'SOFTWARE DEMO'
+).length;
+const SUFFER_COUNT = SUFFER_PLATES.length;
+const ARCHIVE_COUNT = VISUAL_ARCHIVE_PLATES.length;
 
-const ARCHIVE_MOSAIC_TILES = [
+const WORK_PILLAR_TILES: readonly {
+  tab: WorkTabId;
+  label: string;
+  count: string;
+  asset: MediaAsset;
+}[] = [
   {
-    label: '01 · 3D',
+    tab: 'software',
+    label: 'SOFTWARE',
+    count: String(SOFTWARE_COUNT).padStart(2, '0'),
+    asset: getMediaAsset('software-lumina'),
+  },
+  {
+    tab: 'motion',
+    label: 'MOTION & AI',
+    count: String(MOTION_REEL_COUNT).padStart(2, '0'),
     asset: getMediaAsset('ferrari-599-hero'),
   },
   {
-    label: '02 · PRODUCT',
+    tab: 'typeface',
+    label: 'TYPEFACE',
+    count: String(SUFFER_COUNT).padStart(2, '0'),
+    asset: getMediaAsset('suffer-poster'),
+  },
+  {
+    tab: 'archive',
+    label: 'ARCHIVE',
+    count: String(ARCHIVE_COUNT).padStart(2, '0'),
     asset: getMediaAsset('kolashots-intro'),
   },
-  {
-    label: '03 · DESIGN',
-    asset: getMediaAsset('revive-dr-glasper'),
-  },
-  {
-    label: '04 · ILLUS.',
-    asset: getMediaAsset('illus-silksong'),
-  },
-] as const;
+];
 
 const INQUIRE_CREST = getMediaAsset('mightyiest-forged');
 
@@ -71,45 +95,21 @@ const MENU_ITEMS: CurtainMenuItem[] = [
   },
   {
     num: '02',
-    label: 'ENGINEERING',
-    sub: 'Shipped Software, Native Tools & Systems',
-    target: '#engineering',
-    fig: 'II · ENGINEERING',
-    title: 'SHIPPED SOFTWARE',
-    subtitle: 'Lumina Dental · AutoCaption · TapTap · TrueHour',
-    circa: '2026',
-    kind: 'image',
-    media: getMediaAsset('software-lumina'),
-    alignTop: true,
+    label: 'WORK',
+    sub: `${SOFTWARE_COUNT} Apps · ${MOTION_REEL_COUNT} Reels · ${SUFFER_COUNT} Type Sheets · ${ARCHIVE_COUNT} Plates`,
+    target: '#work',
+    fig: 'II · WORK',
+    title: 'SELECTED WORK & FOUNDRY',
+    subtitle: `${SOFTWARE_COUNT} Software · ${MOTION_REEL_COUNT} Reels · ${ARCHIVE_COUNT + SUFFER_COUNT} Plates`,
+    circa: '2025–2026',
+    kind: 'work-grid',
   },
   {
     num: '03',
-    label: 'MANIFESTO',
-    sub: 'Architecture, Reduction & AI-Assisted Craft',
-    target: '#manifesto',
-    fig: 'III · MANIFESTO',
-    title: 'DESIGN PRINCIPLES',
-    subtitle: 'Architecture, Reduction & Craft',
-    circa: '2026',
-    kind: 'manifesto',
-  },
-  {
-    num: '04',
-    label: 'ARCHIVE',
-    sub: 'Motion Reels, 3D Lookdev & Specimen Plates',
-    target: '#archive',
-    fig: 'IV · ARCHIVE',
-    title: 'SELECTED WORKS & REELS',
-    subtitle: '16 Series · 47 Specimen Plates',
-    circa: '2025–2026',
-    kind: 'archive-grid',
-  },
-  {
-    num: '05',
     label: 'PRACTICE',
-    sub: 'Neil Albert Germio · Bio & Chronology',
+    sub: 'Neil Albert Germio · Bio, Principles & Stack',
     target: '#practice',
-    fig: 'V · PRACTICE',
+    fig: 'III · PRACTICE',
     title: 'NEIL ALBERT GERMIO',
     subtitle: 'Multimedia Artist & Product Builder',
     circa: '2026',
@@ -118,11 +118,11 @@ const MENU_ITEMS: CurtainMenuItem[] = [
     alignTop: true,
   },
   {
-    num: '06',
+    num: '04',
     label: 'INQUIRE',
-    sub: 'Direct Contact, GitHub & Archival Links',
+    sub: 'Direct Contact, GitHub & Gumroad Links',
     target: '#inquire',
-    fig: 'VI · INQUIRE',
+    fig: 'IV · INQUIRE',
     title: 'DIRECT CONTACT',
     subtitle: 'Commissions, Builds & Links',
     circa: '2026',
@@ -132,6 +132,7 @@ const MENU_ITEMS: CurtainMenuItem[] = [
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeSection,
+  onSelectWorkTab,
   onReplayIntro,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -181,7 +182,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navigateTo = (target: string) => {
     setMenuOpen(false);
     setTimeout(() => {
-      scrollTo(target, -12);
+      scrollTo(target, target === '#work' ? -57 : -12);
+    }, 180);
+  };
+
+  const navigateToWorkTab = (tab: WorkTabId) => {
+    setMenuOpen(false);
+    setTimeout(() => {
+      if (onSelectWorkTab) {
+        onSelectWorkTab(tab);
+      } else {
+        scrollTo('#work', -57);
+      }
     }, 180);
   };
 
@@ -213,18 +225,23 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Minimal Desktop Nav */}
           <nav className="hidden items-center gap-6 lg:gap-8 md:flex" aria-label="Primary Navigation">
             {[
-              { label: 'SOFTWARE', target: '#engineering', matchKey: 'ENGINEERING' },
-              { label: 'MANIFESTO', target: '#manifesto', matchKey: 'MANIFESTO' },
-              { label: 'ARCHIVE', target: '#archive', matchKey: 'ARCHIVE' },
+              { label: 'WORK', target: '#work', matchKey: 'WORK' },
+              { label: 'TYPEFACE', target: '#work/typeface', workTab: 'typeface' as WorkTabId },
               { label: 'PRACTICE', target: '#practice', matchKey: 'PRACTICE' },
               { label: 'INQUIRE', target: '#inquire', matchKey: 'INQUIRE' },
             ].map((item) => {
-              const isActive = activeSection.includes(item.matchKey);
+              const isActive = item.matchKey ? activeSection.includes(item.matchKey) : false;
               return (
                 <button
                   key={item.target}
                   type="button"
-                  onClick={() => scrollTo(item.target, -12)}
+                  onClick={() => {
+                    if (item.workTab && onSelectWorkTab) {
+                      onSelectWorkTab(item.workTab);
+                    } else {
+                      scrollTo(item.target, item.target === '#work' ? -57 : -12);
+                    }
+                  }}
                   aria-current={isActive ? 'location' : undefined}
                   className={`group relative py-1 font-mono text-[11px] tracking-[0.2em] transition-colors lg:tracking-[0.22em] ${
                     isActive ? 'text-white' : 'text-[#A6A6AB] hover:text-white'
@@ -354,100 +371,106 @@ export const Navbar: React.FC<NavbarProps> = ({
                       exit={{ opacity: 0, scale: 1.02 }}
                       transition={{ duration: 0.32, ease: [0.19, 1, 0.22, 1] }}
                     >
-                      <button
-                        type="button"
-                        onClick={() => navigateTo(activePreview.target)}
-                        data-cursor="OPEN"
-                        className="group block w-full overflow-hidden bg-black text-left focus:outline-none"
-                      >
-                        <div className="aspect-[3/4] w-full overflow-hidden bg-black">
-                          {activePreview.kind === 'image' && activePreview.media && (
-                            <img
-                              src={activePreview.media.sources.w960}
-                              alt={activePreview.title}
-                              className={`h-full w-full ${
-                                activePreview.isTransparent
-                                  ? 'object-contain p-5'
-                                  : `object-cover ${
-                                      activePreview.alignTop ? 'object-top' : 'object-center'
-                                    } grayscale contrast-[1.06] transition-[filter] duration-500 group-hover:grayscale-0 group-hover:contrast-100`
-                              }`}
-                            />
-                          )}
-
-                          {activePreview.kind === 'manifesto' && (
-                            <div className="flex h-full w-full flex-col justify-between border border-white/10 bg-[#040404] p-5">
-                              <span className="font-mono text-[9px] tracking-[0.24em] text-[#7B7B82] uppercase">
-                                THREE CORE PILLARS
-                              </span>
-                              <div className="divide-y divide-white/10">
-                                {MANIFESTO_PREVIEW_PILLARS.map((pillar) => (
-                                  <div key={pillar.code} className="py-3 first:pt-0 last:pb-0">
-                                    <p className="font-mono text-[8px] tracking-[0.22em] text-[#626268] uppercase">
-                                      {pillar.code}
-                                    </p>
-                                    <p className="mt-1 font-serif text-lg leading-snug font-light text-white">
-                                      {pillar.headline}
-                                    </p>
-                                  </div>
-                                ))}
-                              </div>
-                              <span className="font-mono text-[9px] tracking-[0.22em] text-[#A6A6AB] uppercase">
-                                ENTER SECTION →
-                              </span>
-                            </div>
-                          )}
-
-                          {activePreview.kind === 'archive-grid' && (
-                            <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-px border border-white/10 bg-white/15">
-                              {ARCHIVE_MOSAIC_TILES.map((tile) => (
-                                <div key={tile.label} className="relative overflow-hidden bg-black">
-                                  <img
-                                    src={tile.asset.sources.w480}
-                                    alt={tile.label}
-                                    className="h-full w-full object-cover object-top grayscale contrast-[1.06] transition-[filter] duration-500 group-hover:grayscale-0 group-hover:contrast-100"
-                                  />
-                                  <span className="absolute right-1.5 bottom-1.5 bg-black/85 px-1.5 py-0.5 font-mono text-[8px] tracking-[0.16em] text-[#D4D4D8] uppercase">
-                                    {tile.label}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          {activePreview.kind === 'inquire' && (
-                            <div className="flex h-full w-full flex-col justify-between border border-white/10 bg-[#040404] p-5">
+                      {activePreview.kind === 'work-grid' ? (
+                        <div className="block w-full bg-black text-left">
+                          <div className="grid aspect-[3/4] w-full grid-cols-2 grid-rows-2 gap-px border border-white/10 bg-white/15">
+                            {WORK_PILLAR_TILES.map((tile) => (
+                              <button
+                                key={tile.tab}
+                                type="button"
+                                onClick={() => navigateToWorkTab(tile.tab)}
+                                data-cursor="OPEN"
+                                className="group/tile relative overflow-hidden bg-black text-left focus:outline-none"
+                              >
+                                <img
+                                  src={tile.asset.sources.w480}
+                                  alt={tile.label}
+                                  className={`h-full w-full ${
+                                    tile.tab === 'typeface'
+                                      ? 'object-contain p-2'
+                                      : `${
+                                          tile.tab === 'motion' ? 'object-center' : 'object-top'
+                                        } object-cover grayscale contrast-[1.06] transition-[filter,transform] duration-500 group-hover/tile:scale-105 group-hover/tile:grayscale-0 group-hover/tile:contrast-100`
+                                  }`}
+                                />
+                                <span className="absolute right-1.5 bottom-1.5 left-1.5 flex items-center justify-between bg-black/88 px-1.5 py-0.5 font-mono text-[8px] tracking-[0.14em] text-[#D4D4D8] uppercase transition-colors group-hover/tile:bg-white group-hover/tile:text-black">
+                                  <span className="truncate">{tile.label}</span>
+                                  <span className="tabular-nums">{tile.count}</span>
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => navigateTo(activePreview.target)}
+                            data-cursor="OPEN"
+                            className="mt-4 block w-full border-t border-white/10 pt-3 text-left font-serif text-[#EAEAE6] focus:outline-none"
+                          >
+                            <p className="text-xs italic text-[#A6A6AB]">{activePreview.fig}</p>
+                            <p className="mt-0.5 text-sm tracking-[0.08em] text-white uppercase">
+                              {activePreview.title}
+                            </p>
+                            <p className="text-xs italic text-[#8E8E93]">
+                              {activePreview.subtitle} · {activePreview.circa}
+                            </p>
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => navigateTo(activePreview.target)}
+                          data-cursor="OPEN"
+                          className="group block w-full overflow-hidden bg-black text-left focus:outline-none"
+                        >
+                          <div className="aspect-[3/4] w-full overflow-hidden bg-black">
+                            {activePreview.kind === 'image' && activePreview.media && (
                               <img
-                                src={INQUIRE_CREST.sources.w480}
-                                alt="MIGHTIEST"
-                                className="h-14 w-auto self-start object-contain opacity-85"
+                                src={activePreview.media.sources.w960}
+                                alt={activePreview.title}
+                                className={`h-full w-full ${
+                                  activePreview.isTransparent
+                                    ? 'object-contain p-5'
+                                    : `object-cover ${
+                                        activePreview.alignTop ? 'object-top' : 'object-center'
+                                      } grayscale contrast-[1.06] transition-[filter] duration-500 group-hover:grayscale-0 group-hover:contrast-100`
+                                }`}
                               />
-                              <div>
-                                <p className="font-mono text-[9px] tracking-[0.24em] text-[#7B7B82] uppercase">
-                                  INQUIRIES &amp; COMMISSIONS
-                                </p>
-                                <p className="mt-2 font-serif text-2xl leading-tight font-light text-white">
-                                  Build, Direct, or Collaborate.
-                                </p>
+                            )}
+
+                            {activePreview.kind === 'inquire' && (
+                              <div className="flex h-full w-full flex-col justify-between border border-white/10 bg-[#040404] p-5">
+                                <img
+                                  src={INQUIRE_CREST.sources.w480}
+                                  alt="MIGHTIEST"
+                                  className="h-14 w-auto self-start object-contain opacity-85"
+                                />
+                                <div>
+                                  <p className="font-mono text-[9px] tracking-[0.24em] text-[#7B7B82] uppercase">
+                                    INQUIRIES &amp; COMMISSIONS
+                                  </p>
+                                  <p className="mt-2 font-serif text-2xl leading-tight font-light text-white">
+                                    Build, Direct, or Collaborate.
+                                  </p>
+                                </div>
+                                <div className="space-y-1 border-t border-white/10 pt-3 font-mono text-[9px] tracking-[0.18em] text-[#A6A6AB]">
+                                  <p className="text-white">DIRECT INQUIRY FORM</p>
+                                  <p>github.com/Mightyiest</p>
+                                  <p className="text-[#7B7B82]">RESPONSE DIRECTLY FROM NEIL</p>
+                                </div>
                               </div>
-                              <div className="space-y-1 border-t border-white/10 pt-3 font-mono text-[9px] tracking-[0.18em] text-[#A6A6AB]">
-                                <p className="text-white">DIRECT INQUIRY FORM</p>
-                                <p>github.com/Mightyiest</p>
-                                <p className="text-[#7B7B82]">RESPONSE DIRECTLY FROM NEIL</p>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                        <div className="mt-4 border-t border-white/10 pt-3 font-serif text-[#EAEAE6]">
-                          <p className="text-xs italic text-[#A6A6AB]">{activePreview.fig}</p>
-                          <p className="mt-0.5 text-sm tracking-[0.08em] text-white uppercase">
-                            {activePreview.title}
-                          </p>
-                          <p className="text-xs italic text-[#8E8E93]">
-                            {activePreview.subtitle} · {activePreview.circa}
-                          </p>
-                        </div>
-                      </button>
+                            )}
+                          </div>
+                          <div className="mt-4 border-t border-white/10 pt-3 font-serif text-[#EAEAE6]">
+                            <p className="text-xs italic text-[#A6A6AB]">{activePreview.fig}</p>
+                            <p className="mt-0.5 text-sm tracking-[0.08em] text-white uppercase">
+                              {activePreview.title}
+                            </p>
+                            <p className="text-xs italic text-[#8E8E93]">
+                              {activePreview.subtitle} · {activePreview.circa}
+                            </p>
+                          </div>
+                        </button>
+                      )}
                     </motion.div>
                   </AnimatePresence>
                 </div>

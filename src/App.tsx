@@ -1,5 +1,12 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { CURATED_PLATES, getStackById, type SeriesCategory } from './data/gallery';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  CURATED_PLATES,
+  SUFFER_STACK_ID,
+  VISUAL_ARCHIVE_PLATES,
+  filterVisualArchivePlates,
+  getStackById,
+  type VisualArchiveTab,
+} from './data/gallery';
 import { SOFTWARE_PROJECTS, getSoftwareProjectById } from './data/softwareProjects';
 import { MOTION_REELS, getReelById } from './data/reels';
 import { LenisProvider, useLenis } from './hooks/useLenis';
@@ -8,13 +15,12 @@ import {
   useFloatingPreview,
 } from './context/FloatingPreviewContext';
 import { useHashPlate } from './hooks/useHashPlate';
+import { parseWorkTabHash, useWorkTab, type WorkTabId } from './hooks/useWorkTab';
 import { Preloader } from './components/Preloader';
 import { DisintegrationFilterDefs } from './components/DisintegrationFilterDefs';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
-import { SoftwareShowcase } from './components/SoftwareShowcase';
-import { ManifestoSection } from './components/ManifestoSection';
-import { GallerySection } from './components/GallerySection';
+import { WorkStudioSection } from './components/WorkStudioSection';
 import { PracticeAndContact } from './components/PracticeAndContact';
 
 const CustomCursor = lazy(() =>
@@ -41,17 +47,17 @@ const WallpaperDemoModal = lazy(() =>
 
 const SECTION_LABELS: Record<string, string> = {
   sanctuary: 'I · SANCTUARY',
-  engineering: 'II · ENGINEERING',
-  manifesto: 'III · MANIFESTO',
-  archive: 'IV · ARCHIVE',
-  practice: 'V · PRACTICE',
-  inquire: 'VI · INQUIRE',
+  work: 'II · WORK',
+  practice: 'III · PRACTICE',
+  inquire: 'IV · INQUIRE',
 };
 
 const PortfolioShell: React.FC = () => {
-  const { reducedMotion } = useLenis();
+  const { reducedMotion, scrollTo } = useLenis();
   const { clearPreview } = useFloatingPreview();
   const { activePlateId, setActivePlateId } = useHashPlate();
+  const { activeTab, selectWorkTab } = useWorkTab();
+  const didInitialDeepLinkScroll = useRef(false);
 
   const [splashKey, setSplashKey] = useState(0);
   const [showSplash, setShowSplash] = useState(() => {
@@ -63,7 +69,7 @@ const PortfolioShell: React.FC = () => {
     }
   });
   const [activeSection, setActiveSection] = useState<string>('I · SANCTUARY');
-  const [activeFilter, setActiveFilter] = useState<'ALL' | SeriesCategory>('ALL');
+  const [archiveFilter, setArchiveFilter] = useState<VisualArchiveTab>('ALL');
 
   const [activeStackId, setActiveStackId] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -156,10 +162,43 @@ const PortfolioShell: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
-  const filteredPlates = useMemo(() => {
-    if (activeFilter === 'ALL') return CURATED_PLATES;
-    return CURATED_PLATES.filter((plate) => plate.series === activeFilter);
-  }, [activeFilter]);
+  // Initial hash deep-link scroll for #work/* and legacy aliases
+  useEffect(() => {
+    if (didInitialDeepLinkScroll.current) return;
+    didInitialDeepLinkScroll.current = true;
+    const initialTab = parseWorkTabHash(window.location.hash);
+    if (!initialTab) return;
+    const timer = window.setTimeout(() => {
+      scrollTo('#work', -57);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [scrollTo]);
+
+  const filteredArchivePlates = useMemo(
+    () => filterVisualArchivePlates(VISUAL_ARCHIVE_PLATES, archiveFilter),
+    [archiveFilter]
+  );
+
+  const nonSoftwareReels = useMemo(
+    () => MOTION_REELS.filter((r) => r.category !== 'SOFTWARE DEMO'),
+    []
+  );
+
+  const sufferStack = useMemo(() => getStackById(SUFFER_STACK_ID), []);
+
+  const handleSelectWorkTab = useCallback(
+    (tab: WorkTabId, forceScroll = false) => {
+      selectWorkTab(tab, () => {
+        const el = document.getElementById('work');
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        if (forceScroll || rect.top < -40 || rect.top > window.innerHeight * 0.45) {
+          scrollTo(el, -57);
+        }
+      });
+    },
+    [selectWorkTab, scrollTo]
+  );
 
   const replayIntro = () => {
     if (reducedMotion) return;
@@ -183,8 +222,12 @@ const PortfolioShell: React.FC = () => {
 
   const lightboxPlates = useMemo(() => {
     if (activeStack) return activeStack.plates;
-    return filteredPlates.length ? filteredPlates : CURATED_PLATES;
-  }, [activeStack, filteredPlates]);
+    if (activePlateId) {
+      const inFiltered = filteredArchivePlates.some((p) => p.id === activePlateId);
+      if (!inFiltered) return CURATED_PLATES;
+    }
+    return filteredArchivePlates.length ? filteredArchivePlates : CURATED_PLATES;
+  }, [activeStack, activePlateId, filteredArchivePlates]);
 
   const handleOpenPlate = (plateId: string | null, stackId?: string | null) => {
     if (plateId) {
@@ -256,25 +299,37 @@ const PortfolioShell: React.FC = () => {
       <Navbar
         activeSection={activeSection}
         onOpenPlate={(id) => handleOpenPlate(id)}
+        onSelectWorkTab={(tab) => handleSelectWorkTab(tab, true)}
         onReplayIntro={replayIntro}
       />
 
       <main>
-        <Hero onOpenHeroPlate={(id) => handleOpenPlate(id)} />
-        <SoftwareShowcase
-          projects={SOFTWARE_PROJECTS}
+        <Hero
+          splashActive={showSplash}
+          paused={Boolean(
+            activePlateId ||
+              activeProjectId ||
+              activeReelId ||
+              activeInteractiveDemo
+          )}
+          onOpenHeroPlate={(id) => handleOpenPlate(id)}
+          onSelectWorkTab={(tab) => handleSelectWorkTab(tab, true)}
+        />
+        <WorkStudioSection
+          activeTab={activeTab}
+          onSelectTab={(tab) => handleSelectWorkTab(tab, false)}
+          reducedMotion={reducedMotion}
+          softwareProjects={SOFTWARE_PROJECTS}
+          motionReels={nonSoftwareReels}
+          sufferStack={sufferStack}
+          visualArchivePlates={VISUAL_ARCHIVE_PLATES}
+          filteredArchivePlates={filteredArchivePlates}
+          archiveFilter={archiveFilter}
+          onArchiveFilterChange={setArchiveFilter}
           onOpenCase={handleOpenCase}
           onOpenReel={handleOpenReel}
+          onOpenPlate={handleOpenPlate}
           onOpenInteractiveDemo={handleOpenInteractiveDemo}
-        />
-        <ManifestoSection />
-        <GallerySection
-          plates={filteredPlates}
-          reels={MOTION_REELS}
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
-          onOpenPlate={(id, stackId) => handleOpenPlate(id, stackId ?? null)}
-          onOpenReel={handleOpenReel}
         />
         <PracticeAndContact />
       </main>

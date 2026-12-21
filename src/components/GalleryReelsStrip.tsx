@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Layers, Play } from 'lucide-react';
+import { ChevronDown, ChevronUp, Layers, Play } from 'lucide-react';
 import { buildReelPreviewPayload, type MotionReel } from '../data/reels';
 import { useFloatingPreview } from '../context/FloatingPreviewContext';
 import { useLenis } from '../hooks/useLenis';
@@ -9,7 +9,10 @@ import { ScrollFocusBlock } from './ScrollFocusBlock';
 interface GalleryReelsStripProps {
   reels: MotionReel[];
   onOpenReel?: (reelId: string) => void;
+  embedded?: boolean;
 }
+
+type MotionFilter = 'ALL' | 'GENAI' | '3D AUTOMOTIVE' | 'CLIENT 3D';
 
 const WORKFLOW_TOOL_TAGS = [
   'ANTIGRAVITY IDE',
@@ -404,12 +407,16 @@ const ReviveGenAiSeriesCard: React.FC<{
   );
 };
 
-/** Motion & GenAI Reels showcase strip above the archive filter bar. */
+/** Motion & GenAI Reels showcase strip (or dedicated embedded MOTION & AI pillar). */
 export const GalleryReelsStrip: React.FC<GalleryReelsStripProps> = ({
   reels,
   onOpenReel,
+  embedded = false,
 }) => {
   const { showPreview, movePreview, hidePreview, clearPreview } = useFloatingPreview();
+  const [motionFilter, setMotionFilter] = useState<MotionFilter>('ALL');
+  const [specOpen, setSpecOpen] = useState(false);
+
   const archiveReels = reels.filter((r) => r.category !== 'SOFTWARE DEMO');
   if (archiveReels.length === 0) return null;
 
@@ -426,69 +433,213 @@ export const GalleryReelsStrip: React.FC<GalleryReelsStripProps> = ({
     (genaiCommercials.length > 0 ? 1 : 0) +
     (genaiShorts.length > 0 ? 1 : 0);
 
+  const activeFilter: MotionFilter = embedded ? motionFilter : 'ALL';
+  const showAutomotive =
+    carMontageReels.length > 0 &&
+    (activeFilter === 'ALL' || activeFilter === '3D AUTOMOTIVE');
+  const showClient =
+    clientReels.length > 0 &&
+    (activeFilter === 'ALL' || activeFilter === 'CLIENT 3D');
+  const showGenai =
+    genaiTotal > 0 && (activeFilter === 'ALL' || activeFilter === 'GENAI');
+
+  const visibleCount =
+    (showAutomotive ? carMontageReels.length : 0) +
+    (showClient ? clientReels.length : 0) +
+    (showGenai ? genaiTotal : 0);
+
+  const filterPills: ReadonlyArray<{ id: MotionFilter; label: string; count: number }> = [
+    { id: 'ALL', label: 'ALL', count: archiveReels.length },
+    { id: 'GENAI', label: 'GENAI', count: genaiTotal },
+    { id: '3D AUTOMOTIVE', label: '3D AUTOMOTIVE', count: carMontageReels.length },
+    { id: 'CLIENT 3D', label: 'CLIENT 3D', count: clientReels.length },
+  ];
+
+  const isSingleTopGroup = (showAutomotive ? 1 : 0) + (showClient ? 1 : 0) === 1;
+
+  const pipelineSpecContent = (
+    <>
+      <div className="flex items-center justify-between border-b border-white/10 pb-2.5 font-mono text-[10px] tracking-[0.22em] uppercase">
+        <span className="text-[#D4D4D8]">AI PRODUCTION WORKFLOW</span>
+        <span className="text-[#7B7B82]">PIPELINE SPEC</span>
+      </div>
+
+      <h4 className="mt-4 font-serif text-base tracking-[0.07em] text-white uppercase">
+        Character-Locked &amp; Registry-Driven Direction
+      </h4>
+
+      <p className="mt-3 font-serif text-xs leading-relaxed text-[#A6A6AB]">
+        Scene-to-scene continuity is engineered inside{' '}
+        <span className="text-white">Antigravity IDE</span> through a
+        Git-tracked Markdown{' '}
+        <span className="font-mono text-[11px] text-[#D4D4D8]">
+          ASSET_REGISTRY.md
+        </span>{' '}
+        that locks character morphology, wardrobe, camera angles, and
+        key lighting before a single frame is generated.
+      </p>
+
+      <p className="mt-2.5 font-serif text-xs leading-relaxed text-[#8E8E93]">
+        Custom prompt-compiler and script-pacing helper skills drive
+        multi-model generation across Google Flow, Nano Banana 2.1,
+        Omni 1.2, Kling, and Adobe Firefly, before every cut is{' '}
+        <span className="text-[#D4D4D8]">
+          stitched, enhanced, and directed in Adobe After Effects &amp;
+          Premiere Pro 2027
+        </span>{' '}
+        with synchronized voiceover and editorial pacing.
+      </p>
+    </>
+  );
+
+  const workflowToolsBlock = (
+    <div className={embedded ? '' : 'mt-5 border-t border-white/10 pt-4'}>
+      <span className="block font-mono text-[9px] tracking-[0.22em] text-[#7B7B82] uppercase">
+        ACTIVE STACK
+      </span>
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {WORKFLOW_TOOL_TAGS.map((tool) => (
+          <span
+            key={tool}
+            className="border border-white/15 bg-[#060606] px-2 py-1 font-mono text-[9px] tracking-[0.18em] text-[#D4D4D8] uppercase"
+          >
+            {tool}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="mt-10 border-t border-white/10 pt-6 text-left">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] tracking-[0.24em] text-[#7B7B82] uppercase">
-        <span>MOTION &amp; GENAI REELS</span>
-        <span>{String(archiveReels.length).padStart(2, '0')} PLAYABLE CUTS</span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {carMontageReels.length > 0 && (
-          <ScrollFocusBlock
-            strength="liquid"
-            className="border border-white/15 bg-[#040404]"
+    <div
+      className={
+        embedded
+          ? 'w-full text-left'
+          : 'mt-10 border-t border-white/10 pt-6 text-left'
+      }
+    >
+      {embedded ? (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="tablist"
+            aria-label="Filter motion and AI reels"
           >
-            <div className="flex items-center justify-between border-b border-white/10 bg-[#070707] px-4 py-2.5 font-mono text-[10px] tracking-[0.22em] uppercase">
-              <span className="text-[#D4D4D8]">CAR MONTAGE · 3D AUTOMOTIVE</span>
-              <span className="text-[#7B7B82]">
-                {String(carMontageReels.length).padStart(2, '0')} CUTS
-              </span>
-            </div>
-            <div className="grid grid-cols-1 gap-px bg-white/12 sm:grid-cols-2">
-              {carMontageReels.map((reel) => (
-                <ReelCell key={reel.id} reel={reel} onOpenReel={onOpenReel} />
-              ))}
-            </div>
-          </ScrollFocusBlock>
-        )}
+            {filterPills.map((pill) => {
+              const active = motionFilter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setMotionFilter(pill.id)}
+                  className={`inline-flex items-center gap-2 border px-3 py-1.5 font-mono text-[10px] tracking-[0.2em] uppercase transition-colors ${
+                    active
+                      ? 'border-white bg-white text-black'
+                      : 'border-white/15 bg-[#050505] text-[#8E8E93] hover:border-white/40 hover:text-white'
+                  }`}
+                >
+                  <span>{pill.label}</span>
+                  <span
+                    className={`tabular-nums ${
+                      active ? 'text-black/70' : 'text-[#626268]'
+                    }`}
+                  >
+                    {String(pill.count).padStart(2, '0')}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="font-mono text-[10px] tracking-[0.22em] text-[#7B7B82] uppercase tabular-nums">
+            {String(visibleCount).padStart(2, '0')} PLAYABLE CUTS
+          </span>
+        </div>
+      ) : (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] tracking-[0.24em] text-[#7B7B82] uppercase">
+          <span>MOTION &amp; GENAI REELS</span>
+          <span>{String(archiveReels.length).padStart(2, '0')} PLAYABLE CUTS</span>
+        </div>
+      )}
 
-        {clientReels.length > 0 && (
-          <ScrollFocusBlock
-            strength="liquid"
-            className="border border-white/15 bg-[#040404]"
-          >
-            <div className="flex items-center justify-between border-b border-white/10 bg-[#070707] px-4 py-2.5 font-mono text-[10px] tracking-[0.22em] uppercase">
-              <span className="text-[#D4D4D8]">CLIENT 3D REELS · REVIVE DENTAL</span>
-              <span className="text-[#7B7B82]">
-                {String(clientReels.length).padStart(2, '0')} CUTS
-              </span>
-            </div>
-            <div className="grid grid-cols-1 gap-px bg-white/12 sm:grid-cols-2">
-              {clientReels.map((reel, idx) => {
-                const isWideTail = clientReels.length === 3 && idx === 2;
-                return (
-                  <ReelCell
-                    key={reel.id}
-                    reel={reel}
-                    onOpenReel={onOpenReel}
-                    className={isWideTail ? 'sm:col-span-2' : ''}
-                    aspectClass={isWideTail ? 'aspect-video sm:aspect-[32/9]' : 'aspect-video'}
-                    sizes={
-                      isWideTail
-                        ? '(max-width: 640px) 92vw, (max-width: 1024px) 90vw, 640px'
-                        : undefined
-                    }
-                  />
-                );
-              })}
-            </div>
-          </ScrollFocusBlock>
-        )}
-      </div>
+      {(showAutomotive || showClient) && (
+        <div
+          className={`grid grid-cols-1 gap-6 ${
+            isSingleTopGroup ? 'lg:grid-cols-1' : 'lg:grid-cols-2'
+          }`}
+        >
+          {showAutomotive && (
+            <ScrollFocusBlock
+              strength="liquid"
+              className="border border-white/15 bg-[#040404]"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 bg-[#070707] px-4 py-2.5 font-mono text-[10px] tracking-[0.22em] uppercase">
+                <span className="text-[#D4D4D8]">CAR MONTAGE · 3D AUTOMOTIVE</span>
+                <span className="text-[#7B7B82]">
+                  {String(carMontageReels.length).padStart(2, '0')} CUTS
+                </span>
+              </div>
+              <div
+                className={`grid grid-cols-1 gap-px bg-white/12 sm:grid-cols-2 ${
+                  isSingleTopGroup && carMontageReels.length === 4 ? 'lg:grid-cols-4' : ''
+                }`}
+              >
+                {carMontageReels.map((reel) => (
+                  <ReelCell key={reel.id} reel={reel} onOpenReel={onOpenReel} />
+                ))}
+              </div>
+            </ScrollFocusBlock>
+          )}
 
-      {genaiTotal > 0 && (
-        <div className="mt-6 border border-white/15 bg-[#040404]">
+          {showClient && (
+            <ScrollFocusBlock
+              strength="liquid"
+              className="border border-white/15 bg-[#040404]"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 bg-[#070707] px-4 py-2.5 font-mono text-[10px] tracking-[0.22em] uppercase">
+                <span className="text-[#D4D4D8]">CLIENT 3D REELS · REVIVE DENTAL</span>
+                <span className="text-[#7B7B82]">
+                  {String(clientReels.length).padStart(2, '0')} CUTS
+                </span>
+              </div>
+              <div
+                className={`grid grid-cols-1 gap-px bg-white/12 ${
+                  isSingleTopGroup && clientReels.length === 3
+                    ? 'sm:grid-cols-3'
+                    : 'sm:grid-cols-2'
+                }`}
+              >
+                {clientReels.map((reel, idx) => {
+                  const isWideTail =
+                    !isSingleTopGroup && clientReels.length === 3 && idx === 2;
+                  return (
+                    <ReelCell
+                      key={reel.id}
+                      reel={reel}
+                      onOpenReel={onOpenReel}
+                      className={isWideTail ? 'sm:col-span-2' : ''}
+                      aspectClass={isWideTail ? 'aspect-video sm:aspect-[32/9]' : 'aspect-video'}
+                      sizes={
+                        isWideTail
+                          ? '(max-width: 640px) 92vw, (max-width: 1024px) 90vw, 640px'
+                          : undefined
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </ScrollFocusBlock>
+          )}
+        </div>
+      )}
+
+      {showGenai && (
+        <div
+          className={`${
+            showAutomotive || showClient ? 'mt-6 ' : ''
+          }border border-white/15 bg-[#040404]`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 bg-[#070707] px-4 py-2.5 font-mono text-[10px] tracking-[0.22em] uppercase">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[#D4D4D8]">GENAI COMMERCIAL &amp; AI PRODUCTION</span>
@@ -496,11 +647,41 @@ export const GalleryReelsStrip: React.FC<GalleryReelsStripProps> = ({
                 STITCHED, ENHANCED &amp; DIRECTED · ADOBE AFTER EFFECTS &amp; PREMIERE PRO 2027
               </span>
             </div>
-            <span className="text-[#7B7B82] tabular-nums">
-              {String(genaiProjectCount).padStart(2, '0')} PROJECTS ·{' '}
-              {String(genaiTotal).padStart(2, '0')} CUTS
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[#7B7B82] tabular-nums">
+                {String(genaiProjectCount).padStart(2, '0')} PROJECTS ·{' '}
+                {String(genaiTotal).padStart(2, '0')} CUTS
+              </span>
+              {embedded && (
+                <button
+                  type="button"
+                  onClick={() => setSpecOpen((prev) => !prev)}
+                  aria-expanded={specOpen}
+                  aria-controls="motion-pipeline-spec"
+                  className="inline-flex items-center gap-1.5 border border-white/25 bg-black px-2.5 py-1 font-mono text-[9px] tracking-[0.2em] text-white uppercase transition-colors hover:border-white hover:bg-white hover:text-black"
+                >
+                  <span>{specOpen ? 'HIDE SPEC' : 'PIPELINE SPEC'}</span>
+                  {specOpen ? (
+                    <ChevronUp className="h-3 w-3" />
+                  ) : (
+                    <ChevronDown className="h-3 w-3" />
+                  )}
+                </button>
+              )}
+            </div>
           </div>
+
+          {embedded && specOpen && (
+            <div
+              id="motion-pipeline-spec"
+              className="grid grid-cols-1 gap-6 border-b border-white/12 bg-[#030303] p-5 sm:p-6 lg:grid-cols-12 lg:items-start"
+            >
+              <div className="lg:col-span-7">{pipelineSpecContent}</div>
+              <div className="border-t border-white/10 pt-4 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+                {workflowToolsBlock}
+              </div>
+            </div>
+          )}
 
           <ScrollFocusBlock
             strength="liquid"
@@ -551,74 +732,84 @@ export const GalleryReelsStrip: React.FC<GalleryReelsStripProps> = ({
                     </span>
                   </div>
 
-                  <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-2">
-                    <div>
-                      <p className="font-serif text-sm tracking-[0.08em] text-white uppercase sm:text-base">
-                        {leadKeynote.title}
-                      </p>
-                      <p className="mt-0.5 font-serif text-xs italic text-[#8E8E93]">
-                        {leadKeynote.subtitle}
-                      </p>
+                  {!embedded && (
+                    <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-2">
+                      <div>
+                        <p className="font-serif text-sm tracking-[0.08em] text-white uppercase sm:text-base">
+                          {leadKeynote.title}
+                        </p>
+                        <p className="mt-0.5 font-serif text-xs italic text-[#8E8E93]">
+                          {leadKeynote.subtitle}
+                        </p>
+                      </div>
+                      <span className="font-mono text-[9px] tracking-[0.22em] text-[#7B7B82] uppercase">
+                        16:9 KEYNOTE FILM
+                      </span>
                     </div>
-                    <span className="font-mono text-[9px] tracking-[0.22em] text-[#7B7B82] uppercase">
-                      16:9 KEYNOTE FILM
-                    </span>
-                  </div>
+                  )}
                 </button>
               </div>
               );
             })()}
 
-            <div className="flex flex-col justify-between bg-black p-5 sm:p-6 lg:col-span-5">
-              <div>
-                <div className="flex items-center justify-between border-b border-white/10 pb-2.5 font-mono text-[10px] tracking-[0.22em] uppercase">
-                  <span className="text-[#D4D4D8]">AI PRODUCTION WORKFLOW</span>
-                  <span className="text-[#7B7B82]">PIPELINE SPEC</span>
-                </div>
-
-                <h4 className="mt-4 font-serif text-base tracking-[0.07em] text-white uppercase">
-                  Character-Locked &amp; Registry-Driven Direction
-                </h4>
-
-                <p className="mt-3 font-serif text-xs leading-relaxed text-[#A6A6AB]">
-                  Scene-to-scene continuity is engineered inside{' '}
-                  <span className="text-white">Antigravity IDE</span> through a
-                  Git-tracked Markdown{' '}
-                  <span className="font-mono text-[11px] text-[#D4D4D8]">
-                    ASSET_REGISTRY.md
-                  </span>{' '}
-                  that locks character morphology, wardrobe, camera angles, and
-                  key lighting before a single frame is generated.
-                </p>
-
-                <p className="mt-2.5 font-serif text-xs leading-relaxed text-[#8E8E93]">
-                  Custom prompt-compiler and script-pacing helper skills drive
-                  multi-model generation across Google Flow, Nano Banana 2.1,
-                  Omni 1.2, Kling, and Adobe Firefly, before every cut is{' '}
-                  <span className="text-[#D4D4D8]">
-                    stitched, enhanced, and directed in Adobe After Effects &amp;
-                    Premiere Pro 2027
-                  </span>{' '}
-                  with synchronized voiceover and editorial pacing.
-                </p>
-              </div>
-
-              <div className="mt-5 border-t border-white/10 pt-4">
-                <span className="block font-mono text-[9px] tracking-[0.22em] text-[#7B7B82] uppercase">
-                  ACTIVE STACK
-                </span>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {WORKFLOW_TOOL_TAGS.map((tool) => (
-                    <span
-                      key={tool}
-                      className="border border-white/15 bg-[#060606] px-2 py-1 font-mono text-[9px] tracking-[0.18em] text-[#D4D4D8] uppercase"
-                    >
-                      {tool}
+            {embedded && leadKeynote ? (
+              <div className="flex flex-col justify-between bg-black p-5 sm:p-6 lg:col-span-5">
+                <div>
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2.5 font-mono text-[10px] tracking-[0.22em] uppercase">
+                    <span className="text-[#D4D4D8]">
+                      {leadKeynote.code} · {leadKeynote.circa}
                     </span>
-                  ))}
+                    <span className="text-[#7B7B82]">16:9 KEYNOTE FILM</span>
+                  </div>
+
+                  <h4 className="mt-4 font-serif text-lg tracking-[0.07em] text-white uppercase sm:text-xl">
+                    {leadKeynote.title}
+                  </h4>
+                  <p className="mt-1 font-serif text-xs italic text-[#8E8E93]">
+                    {leadKeynote.subtitle}
+                  </p>
+                  <p className="mt-3 line-clamp-4 font-sans text-xs leading-relaxed text-[#A6A6AB]">
+                    {leadKeynote.description}
+                  </p>
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-4">
+                  <button
+                    type="button"
+                    onPointerEnter={(e) => {
+                      const preview = buildReelPreviewPayload(leadKeynote);
+                      if (e.pointerType !== 'mouse' || !preview) return;
+                      showPreview(preview, e.clientX, e.clientY);
+                    }}
+                    onPointerMove={(e) => {
+                      if (e.pointerType === 'mouse') movePreview(e.clientX, e.clientY);
+                    }}
+                    onPointerLeave={() => {
+                      const preview = buildReelPreviewPayload(leadKeynote);
+                      if (preview) hidePreview(preview.id);
+                    }}
+                    onClick={() => {
+                      clearPreview();
+                      onOpenReel?.(leadKeynote.id);
+                    }}
+                    data-cursor="PLAY"
+                    className="inline-flex items-center gap-2 border border-white/30 bg-white px-4 py-2 font-mono text-[10px] tracking-[0.22em] text-black uppercase transition-colors hover:bg-transparent hover:text-white"
+                  >
+                    <Play className="h-3 w-3 fill-current" />
+                    <span>PLAY KEYNOTE</span>
+                  </button>
+
+                  <span className="font-mono text-[9px] tracking-[0.18em] text-[#7B7B82] uppercase">
+                    {leadKeynote.tools.slice(0, 3).join(' · ')}
+                  </span>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex flex-col justify-between bg-black p-5 sm:p-6 lg:col-span-5">
+                <div>{pipelineSpecContent}</div>
+                {workflowToolsBlock}
+              </div>
+            )}
           </ScrollFocusBlock>
 
           {genaiCommercials.length > 0 && (

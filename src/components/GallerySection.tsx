@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { Columns2, Grid2X2, LayoutList } from 'lucide-react';
 import {
-  SERIES_FILTERS,
+  VISUAL_ARCHIVE_TABS,
   groupPlatesIntoStacks,
   type ArtworkPlate,
   type ProjectStack,
   type SeriesCategory,
+  type VisualArchiveTab,
 } from '../data/gallery';
 import type { MotionReel } from '../data/reels';
 import { useLenis } from '../hooks/useLenis';
@@ -22,10 +23,11 @@ export type GalleryViewMode = 'SPECIMEN' | 'SHEET' | 'INDEX';
 interface GallerySectionProps {
   plates: ArtworkPlate[];
   reels?: MotionReel[];
-  activeFilter: 'ALL' | SeriesCategory;
-  onFilterChange: (filter: 'ALL' | SeriesCategory) => void;
+  activeFilter: VisualArchiveTab;
+  onFilterChange: (filter: VisualArchiveTab) => void;
   onOpenPlate: (plateId: string, stackId?: string) => void;
   onOpenReel?: (reelId: string) => void;
+  embedded?: boolean;
 }
 
 const SPAN_CLASS_MAP: Record<ArtworkPlate['specimenSpan'], string> = {
@@ -41,41 +43,43 @@ const ALL_DISCIPLINE_GROUPS: ReadonlyArray<{
   categories: readonly SeriesCategory[];
 }> = [
   {
-    id: '3d-compositing',
-    label: '01 · 3D COMPOSITING',
-    categories: ['3D & COMPOSITING', 'INSIGNIA'],
-  },
-  {
     id: '3d-product',
-    label: '02 · 3D PRODUCT',
-    categories: ['PRODUCT VIZ'],
+    label: '01 · 3D & PRODUCT',
+    categories: ['3D & COMPOSITING', 'INSIGNIA', 'PRODUCT VIZ'],
   },
   {
-    id: 'graphic-design',
-    label: '03 · GRAPHIC DESIGN',
+    id: 'design-client',
+    label: '02 · DESIGN & CLIENT',
     categories: ['DESIGN', 'CLIENT WORK'],
   },
   {
-    id: 'typography',
-    label: '04 · TYPOGRAPHY',
-    categories: ['TYPOGRAPHY'],
-  },
-  {
     id: 'illustration',
-    label: '05 · ILLUSTRATION',
+    label: '03 · ILLUSTRATION',
     categories: ['GRAYSCALE', 'ILLUSTRATION'],
   },
 ];
 
 const WIDE_STACK_IDS = new Set(['stack-kolashots', 'stack-suffer-typeface']);
 
-function groupStacksByDiscipline(sourceStacks: ProjectStack[]) {
-  return ALL_DISCIPLINE_GROUPS.map((group) => ({
-    ...group,
-    stacks: group.categories.flatMap((cat) =>
-      sourceStacks.filter((stack) => stack.series === cat)
-    ),
-  })).filter((group) => group.stacks.length > 0);
+function groupStacksByDiscipline(sourceStacks: ProjectStack[], embedded: boolean) {
+  const groups = embedded
+    ? ALL_DISCIPLINE_GROUPS
+    : [
+        ...ALL_DISCIPLINE_GROUPS,
+        {
+          id: 'typography',
+          label: '04 · TYPOGRAPHY',
+          categories: ['TYPOGRAPHY'] as readonly SeriesCategory[],
+        },
+      ];
+  return groups
+    .map((group) => ({
+      ...group,
+      stacks: group.categories.flatMap((cat) =>
+        sourceStacks.filter((stack) => stack.series === cat)
+      ),
+    }))
+    .filter((group) => group.stacks.length > 0);
 }
 
 export const GallerySection: React.FC<GallerySectionProps> = ({
@@ -85,6 +89,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
   onFilterChange,
   onOpenPlate,
   onOpenReel,
+  embedded = false,
 }) => {
   const [viewMode, setViewMode] = useState<GalleryViewMode>('SHEET');
   const [showAllPlates, setShowAllPlates] = useState(false);
@@ -113,12 +118,12 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
 
   const isGroupedAllView = activeFilter === 'ALL';
   const groupedSpecimenSections = useMemo(
-    () => (isGroupedAllView ? groupStacksByDiscipline(visibleStacks) : []),
-    [isGroupedAllView, visibleStacks]
+    () => (isGroupedAllView ? groupStacksByDiscipline(visibleStacks, embedded) : []),
+    [isGroupedAllView, visibleStacks, embedded]
   );
   const groupedFullSections = useMemo(
-    () => (isGroupedAllView ? groupStacksByDiscipline(allStacks) : []),
-    [isGroupedAllView, allStacks]
+    () => (isGroupedAllView ? groupStacksByDiscipline(allStacks, embedded) : []),
+    [isGroupedAllView, allStacks, embedded]
   );
 
   const toggleStackExpanded = useCallback((stackId: string) => {
@@ -153,93 +158,113 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
   );
 
   const renderSpecimenGrid = (groupStacks: ProjectStack[], startIndex = 0) => {
-    if (groupStacks.length === 1 && WIDE_STACK_IDS.has(groupStacks[0].id)) {
-      return (
-        <ScrollFocusBlock
-          strength="liquid"
-          className="relative hover:z-30 focus-within:z-30"
-        >
-          <ProjectStackCard
-            stack={groupStacks[0]}
-            variant="wide"
-            priority={startIndex < 2}
-            reducedMotion={reducedMotion}
-            onOpenPlate={onOpenPlate}
-          />
-        </ScrollFocusBlock>
-      );
-    }
+    const normalStacks = groupStacks.filter((s) => !WIDE_STACK_IDS.has(s.id));
+    const wideStacks = groupStacks.filter((s) => WIDE_STACK_IDS.has(s.id));
 
     return (
-      <div className="grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-y-12">
-        {groupStacks.map((stack, idx) => {
-          const refIdx = startIndex + idx;
-          return (
-            <ScrollFocusBlock
-              key={stack.id}
-              strength="liquid"
-              className={`relative hover:z-30 focus-within:z-30 ${
-                stack.specimenSpan === 'col-12'
-                  ? 'md:col-span-2 lg:col-span-12'
-                  : SPAN_CLASS_MAP[stack.specimenSpan]
-              }`}
-            >
-              <motion.div
-                layout
-                ref={(el) => {
-                  specimenCardsRef.current[refIdx] = el;
-                }}
+      <div>
+        {normalStacks.length > 0 && (
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-y-12">
+            {normalStacks.map((stack, idx) => {
+              const refIdx = startIndex + idx;
+              return (
+                <ScrollFocusBlock
+                  key={stack.id}
+                  strength="liquid"
+                  className={`relative hover:z-30 focus-within:z-30 ${
+                    stack.specimenSpan === 'col-12'
+                      ? 'md:col-span-2 lg:col-span-12'
+                      : SPAN_CLASS_MAP[stack.specimenSpan]
+                  }`}
+                >
+                  <motion.div
+                    layout
+                    ref={(el) => {
+                      specimenCardsRef.current[refIdx] = el;
+                    }}
+                  >
+                    <ProjectStackCard
+                      stack={stack}
+                      variant="specimen"
+                      priority={refIdx < 2}
+                      reducedMotion={reducedMotion}
+                      onOpenPlate={onOpenPlate}
+                    />
+                  </motion.div>
+                </ScrollFocusBlock>
+              );
+            })}
+          </div>
+        )}
+
+        {wideStacks.length > 0 && (
+          <div className={normalStacks.length > 0 ? 'mt-10 space-y-10' : 'space-y-10'}>
+            {wideStacks.map((stack, idx) => (
+              <ScrollFocusBlock
+                key={stack.id}
+                strength="liquid"
+                className="relative hover:z-30 focus-within:z-30"
               >
                 <ProjectStackCard
                   stack={stack}
-                  variant="specimen"
-                  priority={refIdx < 2}
+                  variant="wide"
+                  priority={startIndex + normalStacks.length + idx < 2}
                   reducedMotion={reducedMotion}
                   onOpenPlate={onOpenPlate}
                 />
-              </motion.div>
-            </ScrollFocusBlock>
-          );
-        })}
+              </ScrollFocusBlock>
+            ))}
+          </div>
+        )}
       </div>
     );
   };
 
   const renderSheetGrid = (groupStacks: ProjectStack[], eagerOffset = 0) => {
-    if (groupStacks.length === 1 && WIDE_STACK_IDS.has(groupStacks[0].id)) {
-      return (
-        <ScrollFocusBlock
-          strength="liquid"
-          className="relative hover:z-30 focus-within:z-30"
-        >
-          <ProjectStackCard
-            stack={groupStacks[0]}
-            variant="wide"
-            priority={eagerOffset < 4}
-            reducedMotion={reducedMotion}
-            onOpenPlate={onOpenPlate}
-          />
-        </ScrollFocusBlock>
-      );
-    }
+    const normalStacks = groupStacks.filter((s) => !WIDE_STACK_IDS.has(s.id));
+    const wideStacks = groupStacks.filter((s) => WIDE_STACK_IDS.has(s.id));
 
     return (
-      <div className="grid grid-cols-2 border-t border-l border-white/12 bg-black sm:grid-cols-3 lg:grid-cols-4">
-        {groupStacks.map((stack, idx) => (
-          <ScrollFocusBlock
-            key={stack.id}
-            strength="liquid"
-            className="relative border-r border-b border-white/12 bg-black hover:z-30 focus-within:z-30"
-          >
-            <ProjectStackCard
-              stack={stack}
-              variant="sheet"
-              priority={eagerOffset + idx < 4}
-              reducedMotion={reducedMotion}
-              onOpenPlate={onOpenPlate}
-            />
-          </ScrollFocusBlock>
-        ))}
+      <div>
+        {normalStacks.length > 0 && (
+          <div className="grid grid-cols-2 border-t border-l border-white/12 bg-black sm:grid-cols-3 lg:grid-cols-4">
+            {normalStacks.map((stack, idx) => (
+              <ScrollFocusBlock
+                key={stack.id}
+                strength="liquid"
+                className="relative border-r border-b border-white/12 bg-black hover:z-30 focus-within:z-30"
+              >
+                <ProjectStackCard
+                  stack={stack}
+                  variant="sheet"
+                  priority={eagerOffset + idx < 4}
+                  reducedMotion={reducedMotion}
+                  onOpenPlate={onOpenPlate}
+                />
+              </ScrollFocusBlock>
+            ))}
+          </div>
+        )}
+
+        {wideStacks.length > 0 && (
+          <div className={normalStacks.length > 0 ? 'mt-6 space-y-6' : 'space-y-6'}>
+            {wideStacks.map((stack, idx) => (
+              <ScrollFocusBlock
+                key={stack.id}
+                strength="liquid"
+                className="relative hover:z-30 focus-within:z-30"
+              >
+                <ProjectStackCard
+                  stack={stack}
+                  variant="wide"
+                  priority={eagerOffset + normalStacks.length + idx < 4}
+                  reducedMotion={reducedMotion}
+                  onOpenPlate={onOpenPlate}
+                />
+              </ScrollFocusBlock>
+            ))}
+          </div>
+        )}
       </div>
     );
   };
@@ -322,117 +347,107 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
     }
   };
 
-  return (
-    <section
-      id="archive"
-      className="relative w-full border-t border-white/10 bg-black pb-16 md:pb-24"
+  const controlBarContent = (
+    <div
+      className={
+        embedded
+          ? 'flex flex-wrap items-center justify-between gap-3 pb-4'
+          : 'mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-3 md:px-10'
+      }
     >
-      {/* Centered Section Header */}
-      <div className="mx-auto max-w-[1440px] px-5 pt-16 pb-8 text-center md:px-10 md:pt-24">
-        <p className="font-mono text-[10px] tracking-[0.28em] text-[#7B7B82] uppercase">
-          IV · VISUAL ARCHIVE &amp; REELS
-        </p>
-
-        <ScrollDisintegrationText
-          as="h2"
-          align="center"
-          text="Selected Works & Specimen Plates."
-          className="mt-4 font-serif text-4xl font-light tracking-[-0.02em] text-white sm:text-5xl md:text-6xl"
-        />
-
-        <GalleryReelsStrip reels={reels} onOpenReel={onOpenReel} />
-      </div>
-
-      {/* Sticky Monochrome Control Bar */}
-      <div className="sticky top-[57px] z-30 border-y border-white/10 bg-black/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-3 md:px-10">
-          {/* Category Filters */}
-          <LayoutGroup id="archive-filters">
-            <div
-              className="flex flex-wrap items-center gap-1 sm:gap-2"
-              role="tablist"
-              aria-label="Filter gallery by series"
-            >
-              {SERIES_FILTERS.map((cat) => {
-                const active = activeFilter === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => onFilterChange(cat)}
-                    className={`relative px-2.5 py-1.5 font-mono text-[10px] tracking-[0.22em] transition-colors uppercase ${
-                      active ? 'text-white' : 'text-[#7B7B82] hover:text-[#D4D4D8]'
-                    }`}
-                  >
-                    {cat}
-                    {active && (
-                      <motion.span
-                        layoutId="filterUnderline"
-                        transition={{ duration: 0.38, ease: [0.19, 1, 0.22, 1] }}
-                        className="absolute right-2.5 bottom-0 left-2.5 h-[1px] bg-white"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </LayoutGroup>
-
-          {/* Right Controls: Plate Count + 3-Way View Switcher */}
-          <div className="flex items-center gap-3 md:gap-4">
-            <span className="hidden font-mono text-[10px] tracking-[0.22em] text-[#626268] tabular-nums md:inline">
-              {isHighlightsCollapsed
-                ? `${String(visibleStacks.length).padStart(2, '0')} / ${String(allStacks.length).padStart(2, '0')} SERIES`
-                : `${String(plates.length).padStart(2, '0')} WORKS`}
-            </span>
-
-            <LayoutGroup id="view-modes">
-              <div
-                className="flex items-center border border-white/15 bg-[#050505]"
-                role="group"
-                aria-label="Gallery View Mode"
+      {/* Category Filters */}
+      <LayoutGroup id="archive-filters">
+        <div
+          className="flex flex-wrap items-center gap-1 sm:gap-2"
+          role="tablist"
+          aria-label="Filter gallery by series"
+        >
+          {VISUAL_ARCHIVE_TABS.map((cat) => {
+            const active = activeFilter === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onFilterChange(cat)}
+                className={`relative px-2.5 py-1.5 font-mono text-[10px] tracking-[0.22em] transition-colors uppercase ${
+                  active ? 'text-white' : 'text-[#7B7B82] hover:text-[#D4D4D8]'
+                }`}
               >
-                {(
-                  [
-                    { id: 'SHEET', label: 'SHEET', Icon: Grid2X2 },
-                    { id: 'SPECIMEN', label: 'SPECIMEN', Icon: Columns2 },
-                    { id: 'INDEX', label: 'INDEX', Icon: LayoutList },
-                  ] as const
-                ).map(({ id, label, Icon }) => {
-                  const active = viewMode === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setViewMode(id)}
-                      aria-pressed={active}
-                      className={`relative flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.2em] transition-colors ${
-                        active ? 'text-black' : 'text-[#8E8E93] hover:text-white'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="viewPill"
-                          transition={{ duration: 0.35, ease: [0.19, 1, 0.22, 1] }}
-                          className="absolute inset-0 bg-white"
-                        />
-                      )}
-                      <Icon className="relative z-10 h-3 w-3" />
-                      <span className="relative z-10 hidden sm:inline">{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </LayoutGroup>
-          </div>
+                {cat}
+                {active && (
+                  <motion.span
+                    layoutId="filterUnderline"
+                    transition={{ duration: 0.38, ease: [0.19, 1, 0.22, 1] }}
+                    className="absolute right-2.5 bottom-0 left-2.5 h-[1px] bg-white"
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </LayoutGroup>
 
-      {/* Gallery Body */}
-      <div className="mx-auto max-w-[1440px] px-5 pt-8 md:px-10 md:pt-10">
-        <AnimatePresence mode="wait">
+      {/* Right Controls: Plate Count + 3-Way View Switcher */}
+      <div className="flex items-center gap-3 md:gap-4">
+        <span className="hidden font-mono text-[10px] tracking-[0.22em] text-[#626268] tabular-nums md:inline">
+          {isHighlightsCollapsed
+            ? `${String(visibleStacks.length).padStart(2, '0')} / ${String(allStacks.length).padStart(2, '0')} SERIES`
+            : `${String(plates.length).padStart(2, '0')} WORKS`}
+        </span>
+
+        <LayoutGroup id="view-modes">
+          <div
+            className="flex items-center border border-white/15 bg-[#050505]"
+            role="group"
+            aria-label="Gallery View Mode"
+          >
+            {(
+              [
+                { id: 'SHEET', label: 'SHEET', Icon: Grid2X2 },
+                { id: 'SPECIMEN', label: 'SPECIMEN', Icon: Columns2 },
+                { id: 'INDEX', label: 'INDEX', Icon: LayoutList },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const active = viewMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setViewMode(id)}
+                  aria-pressed={active}
+                  className={`relative flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.2em] transition-colors ${
+                    active ? 'text-black' : 'text-[#8E8E93] hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="viewPill"
+                      transition={{ duration: 0.35, ease: [0.19, 1, 0.22, 1] }}
+                      className="absolute inset-0 bg-white"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-3 w-3" />
+                  <span className="relative z-10 hidden sm:inline">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
+      </div>
+    </div>
+  );
+
+  const galleryBody = (
+    <div
+      className={
+        embedded
+          ? 'w-full'
+          : 'mx-auto max-w-[1440px] px-5 pt-8 md:px-10 md:pt-10'
+      }
+    >
+      <AnimatePresence mode="wait">
           {viewMode === 'SPECIMEN' && (
             <motion.div
               key={`specimen-${activeFilter}-${showAllPlates ? 'all' : 'curated'}`}
@@ -643,7 +658,46 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
             </div>
           </div>
         )}
+    </div>
+  );
+
+  if (embedded) {
+    return (
+      <div className="w-full">
+        <div className="mb-6 border-b border-white/10">{controlBarContent}</div>
+        {galleryBody}
       </div>
+    );
+  }
+
+  return (
+    <section
+      id="archive"
+      className="relative w-full border-t border-white/10 bg-black pb-16 md:pb-24"
+    >
+      {/* Centered Section Header */}
+      <div className="mx-auto max-w-[1440px] px-5 pt-16 pb-8 text-center md:px-10 md:pt-24">
+        <p className="font-mono text-[10px] tracking-[0.28em] text-[#7B7B82] uppercase">
+          IV · VISUAL ARCHIVE &amp; REELS
+        </p>
+
+        <ScrollDisintegrationText
+          as="h2"
+          align="center"
+          text="Selected Works & Specimen Plates."
+          className="mt-4 font-serif text-4xl font-light tracking-[-0.02em] text-white sm:text-5xl md:text-6xl"
+        />
+
+        <GalleryReelsStrip reels={reels} onOpenReel={onOpenReel} />
+      </div>
+
+      {/* Sticky Monochrome Control Bar */}
+      <div className="sticky top-[57px] z-30 border-y border-white/10 bg-black/85 backdrop-blur-md">
+        {controlBarContent}
+      </div>
+
+      {/* Gallery Body */}
+      {galleryBody}
     </section>
   );
 };

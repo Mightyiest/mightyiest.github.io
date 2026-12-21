@@ -24,6 +24,21 @@ export const SERIES_FILTERS: readonly ('ALL' | SeriesCategory)[] = [
   'ILLUSTRATION',
 ] as const;
 
+export type VisualArchiveTab =
+  | 'ALL'
+  | '3D & PRODUCT'
+  | 'DESIGN & CLIENT'
+  | 'ILLUSTRATION';
+
+export const VISUAL_ARCHIVE_TABS: readonly VisualArchiveTab[] = [
+  'ALL',
+  '3D & PRODUCT',
+  'DESIGN & CLIENT',
+  'ILLUSTRATION',
+] as const;
+
+export const SUFFER_STACK_ID = 'stack-suffer-typeface';
+
 export interface MediaAsset {
   width: number;
   height: number;
@@ -1292,6 +1307,37 @@ export const CURATED_PLATES: ArtworkPlate[] = [
     media: getMediaAsset('suffer-styles'),
   },
 ];
+
+export const VISUAL_ARCHIVE_PLATES: ArtworkPlate[] = CURATED_PLATES.filter(
+  (p) => p.series !== 'TYPOGRAPHY'
+);
+
+export const SUFFER_PLATES: ArtworkPlate[] = CURATED_PLATES.filter(
+  (p) => p.series === 'TYPOGRAPHY'
+);
+
+export function filterVisualArchivePlates(
+  plates: ArtworkPlate[],
+  tab: VisualArchiveTab
+): ArtworkPlate[] {
+  if (tab === 'ALL') return plates;
+  if (tab === '3D & PRODUCT') {
+    return plates.filter(
+      (p) =>
+        p.series === '3D & COMPOSITING' ||
+        p.series === 'INSIGNIA' ||
+        p.series === 'PRODUCT VIZ'
+    );
+  }
+  if (tab === 'DESIGN & CLIENT') {
+    return plates.filter(
+      (p) => p.series === 'DESIGN' || p.series === 'CLIENT WORK'
+    );
+  }
+  return plates.filter(
+    (p) => p.series === 'GRAYSCALE' || p.series === 'ILLUSTRATION'
+  );
+}
 
 /**
  * Group consecutive or shared-project plates into visual stack entries while preserving order.
