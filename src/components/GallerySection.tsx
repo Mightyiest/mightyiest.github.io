@@ -56,11 +56,18 @@ const ALL_DISCIPLINE_GROUPS: ReadonlyArray<{
     categories: ['DESIGN', 'CLIENT WORK'],
   },
   {
+    id: 'typography',
+    label: '04 · TYPOGRAPHY',
+    categories: ['TYPOGRAPHY'],
+  },
+  {
     id: 'illustration',
-    label: '04 · ILLUSTRATION',
+    label: '05 · ILLUSTRATION',
     categories: ['GRAYSCALE', 'ILLUSTRATION'],
   },
 ];
+
+const WIDE_STACK_IDS = new Set(['stack-kolashots', 'stack-suffer-typeface']);
 
 function groupStacksByDiscipline(sourceStacks: ProjectStack[]) {
   return ALL_DISCIPLINE_GROUPS.map((group) => ({
@@ -146,7 +153,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
   );
 
   const renderSpecimenGrid = (groupStacks: ProjectStack[], startIndex = 0) => {
-    if (groupStacks.length === 1 && groupStacks[0].id === 'stack-kolashots') {
+    if (groupStacks.length === 1 && WIDE_STACK_IDS.has(groupStacks[0].id)) {
       return (
         <ScrollFocusBlock
           strength="liquid"
@@ -199,7 +206,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
   };
 
   const renderSheetGrid = (groupStacks: ProjectStack[], eagerOffset = 0) => {
-    if (groupStacks.length === 1 && groupStacks[0].id === 'stack-kolashots') {
+    if (groupStacks.length === 1 && WIDE_STACK_IDS.has(groupStacks[0].id)) {
       return (
         <ScrollFocusBlock
           strength="liquid"

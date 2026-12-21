@@ -7,6 +7,14 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+@font-face {
+  font-family: "Suffer Demo";
+  src: url("../fonts/SufferDemo-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
 @layer base {
   html {
     background-color: #000000;
@@ -174,6 +182,37 @@
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
+}
+
+/* Monochrome darkroom hairline range slider (Suffer type tester) */
+.darkroom-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.25);
+  outline: none;
+}
+
+.darkroom-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 8px;
+  height: 14px;
+  background: #f5f5f5;
+  border: 1px solid #000000;
+  border-radius: 0px;
+}
+
+.darkroom-slider::-moz-range-thumb {
+  width: 8px;
+  height: 14px;
+  background: #f5f5f5;
+  border: 1px solid #000000;
+  border-radius: 0px;
+}
+
+.darkroom-slider:focus-visible {
+  background: rgba(255, 255, 255, 0.65);
 }
 
 ::-webkit-scrollbar-track {

@@ -4,6 +4,7 @@ src/raw-assets/
 asset/
 *.ai
 *.pdf
+!public/*.pdf
 *.blend
 *.blend1
 *.tga

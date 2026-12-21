@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
-import { Download, Layers, Play } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowUpRight, Download, FileText, Layers, Play } from 'lucide-react';
 import type { ProjectStack } from '../data/gallery';
+import { useFloatingPreview } from '../context/FloatingPreviewContext';
 import {
   buildPlateSrcSet,
   getPlateShortLabel,
   preloadHighRes,
   shouldBloomColor,
 } from '../utils/plateMedia';
+import { SufferTypeTester } from './SufferTypeTester';
 
 interface ProjectStackCardProps {
   stack: ProjectStack;
@@ -40,6 +42,23 @@ export const ProjectStackCard: React.FC<ProjectStackCardProps> = ({
 }) => {
   const [hovered, setHovered] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const { showPreview, movePreview, hidePreview, clearPreview } = useFloatingPreview();
+  const purchasePreview = stack.coverPlate.purchasePreview;
+
+  useEffect(() => {
+    if (variant !== 'wide' || !purchasePreview || typeof window === 'undefined') return;
+    if (!window.matchMedia('(pointer: fine)').matches || window.innerWidth < 768) return;
+    const preloaded: HTMLImageElement[] = [];
+    for (const slide of purchasePreview.slides) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = slide.imageUrl;
+      preloaded.push(img);
+    }
+    return () => {
+      preloaded.length = 0;
+    };
+  }, [variant, purchasePreview]);
 
   const safeIndex = Math.min(activeIndex, Math.max(0, stack.plates.length - 1));
   const activePlate = stack.plates[safeIndex] ?? stack.coverPlate;
@@ -92,7 +111,7 @@ export const ProjectStackCard: React.FC<ProjectStackCardProps> = ({
               {activePlate.statement}
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => onOpenPlate(activePlate.id, stack.id)}
@@ -101,9 +120,62 @@ export const ProjectStackCard: React.FC<ProjectStackCardProps> = ({
               >
                 INSPECT SERIES ↗
               </button>
-              <span className="font-mono text-[9px] tracking-[0.2em] text-[#626268] uppercase">
-                HOVER DECK TO FAN SAMPLES
-              </span>
+              {stack.coverPlate.pdfDownload && (
+                <a
+                  href={stack.coverPlate.pdfDownload.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-cursor="GET"
+                  title={`Open ${stack.coverPlate.pdfDownload.fileName} (${stack.coverPlate.pdfDownload.sizeLabel})`}
+                  aria-label={`Open ${stack.coverPlate.pdfDownload.fileName} (${stack.coverPlate.pdfDownload.sizeLabel})`}
+                  className="inline-flex items-center gap-1.5 border border-white/25 bg-black px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] text-white uppercase transition-colors hover:border-white hover:bg-white hover:text-black"
+                >
+                  <FileText className="h-3 w-3" />
+                  <span>SPECIMENS PDF</span>
+                </a>
+              )}
+              {stack.coverPlate.demoDownload && (
+                <a
+                  href={stack.coverPlate.demoDownload.url}
+                  download={stack.coverPlate.demoDownload.fileName}
+                  data-cursor="GET"
+                  title={`Download ${stack.coverPlate.demoDownload.fileName} (${stack.coverPlate.demoDownload.sizeLabel})`}
+                  aria-label={`Download ${stack.coverPlate.demoDownload.fileName} (${stack.coverPlate.demoDownload.sizeLabel})`}
+                  className="inline-flex items-center gap-1.5 border border-white/25 bg-black px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] text-white uppercase transition-colors hover:border-white hover:bg-white hover:text-black"
+                >
+                  <Download className="h-3 w-3" />
+                  <span>FREE DEMO (.ZIP)</span>
+                </a>
+              )}
+              {stack.coverPlate.purchaseUrl && (
+                <a
+                  href={stack.coverPlate.purchaseUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-cursor="GET"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType !== 'mouse' || !purchasePreview) return;
+                    showPreview(purchasePreview, e.clientX, e.clientY);
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.pointerType !== 'mouse' || !purchasePreview) return;
+                    movePreview(e.clientX, e.clientY);
+                  }}
+                  onPointerLeave={() => {
+                    if (purchasePreview) hidePreview(purchasePreview.id);
+                  }}
+                  onClick={() => clearPreview()}
+                  className="inline-flex items-center gap-1.5 border border-white/30 bg-white px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] text-black uppercase transition-colors hover:bg-transparent hover:text-white"
+                >
+                  <span>BUY ON GUMROAD</span>
+                  <ArrowUpRight className="h-3 w-3" />
+                </a>
+              )}
+              {stack.id !== 'stack-suffer-typeface' && (
+                <span className="font-mono text-[9px] tracking-[0.2em] text-[#626268] uppercase">
+                  HOVER DECK TO FAN SAMPLES
+                </span>
+              )}
             </div>
           </div>
 
@@ -122,14 +194,20 @@ export const ProjectStackCard: React.FC<ProjectStackCardProps> = ({
                   data-cursor="VIEW"
                   className="group/card border border-white/15 bg-black p-2 text-left transition-colors hover:border-white/50"
                 >
-                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#060606]">
+                  <div
+                    className={`relative aspect-[3/4] w-full overflow-hidden ${
+                      plate.fitContain && !plate.isTransparent ? 'bg-black' : 'bg-[#060606]'
+                    }`}
+                  >
                     <img
                       src={plate.media.sources.w480}
                       alt={plate.title}
                       loading={priority && idx < 2 ? 'eager' : 'lazy'}
                       decoding="async"
                       className={`absolute inset-0 h-full w-full ${
-                        plate.isTransparent ? 'object-contain p-2' : 'object-cover'
+                        plate.isTransparent || plate.fitContain
+                          ? 'object-contain p-1.5'
+                          : 'object-cover'
                       } ${
                         shouldBloomColor(plate)
                           ? 'grayscale contrast-[1.06] transition-[filter,transform] duration-500 group-hover/card:scale-105 group-hover/card:grayscale-0 group-hover/card:contrast-100'
@@ -195,7 +273,11 @@ export const ProjectStackCard: React.FC<ProjectStackCardProps> = ({
                           : 'border-white/20 shadow-[0_10px_28px_rgba(0,0,0,0.85)]'
                       }`}
                     >
-                      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#060606]">
+                      <div
+                        className={`relative aspect-[3/4] w-full overflow-hidden ${
+                          plate.fitContain && !plate.isTransparent ? 'bg-black' : 'bg-[#060606]'
+                        }`}
+                      >
                         <img
                           src={plate.media.sources.w480}
                           srcSet={buildPlateSrcSet(plate.media.sources)}
@@ -205,7 +287,7 @@ export const ProjectStackCard: React.FC<ProjectStackCardProps> = ({
                           decoding="async"
                           className={`absolute inset-0 h-full w-full transition-[filter,transform] duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] ${
                             plate.isTransparent || plate.fitContain
-                              ? 'object-contain p-2'
+                              ? 'object-contain p-1.5'
                               : 'object-cover'
                           } ${
                             shouldBloomColor(plate)
@@ -236,6 +318,14 @@ export const ProjectStackCard: React.FC<ProjectStackCardProps> = ({
             </div>
           </div>
         </div>
+
+        {stack.id === 'stack-suffer-typeface' && (
+          <SufferTypeTester
+            purchaseUrl={stack.coverPlate.purchaseUrl}
+            purchaseLabel={stack.coverPlate.purchaseLabel}
+            purchasePreview={stack.coverPlate.purchasePreview}
+          />
+        )}
       </div>
     );
   }

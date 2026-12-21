@@ -294,6 +294,33 @@ const ASSETS = [
     slug: 'genai-roseluxe-03',
     input: path.join(ROOT, 'src', 'raw-assets', 'genai-posters', 'genai-roseluxe-03.jpg'),
   },
+
+  // Suffer Typeface Darkroom Specimens (highRes: true -> w480, w960, w1600, w2400)
+  {
+    slug: 'suffer-poster',
+    input: path.join(ROOT, 'src', 'raw-assets', 'suffer-typeface', 'suffer_dark_05_poster.png'),
+    highRes: true,
+  },
+  {
+    slug: 'suffer-letters',
+    input: path.join(ROOT, 'src', 'raw-assets', 'suffer-typeface', 'suffer_dark_01_letters.png'),
+    highRes: true,
+  },
+  {
+    slug: 'suffer-symbols',
+    input: path.join(ROOT, 'src', 'raw-assets', 'suffer-typeface', 'suffer_dark_02_symbols.png'),
+    highRes: true,
+  },
+  {
+    slug: 'suffer-phrases',
+    input: path.join(ROOT, 'src', 'raw-assets', 'suffer-typeface', 'suffer_dark_03_phrases.png'),
+    highRes: true,
+  },
+  {
+    slug: 'suffer-styles',
+    input: path.join(ROOT, 'src', 'raw-assets', 'suffer-typeface', 'suffer_dark_04_styles.png'),
+    highRes: true,
+  },
 ];
 
 const WIDTHS = [
@@ -479,7 +506,7 @@ async function main() {
     const sources = {};
 
     for (const variant of WIDTHS) {
-      if (variant.alphaOnly && !asset.preserveAlpha) continue;
+      if (variant.alphaOnly && !asset.preserveAlpha && !asset.highRes) continue;
       const fileName = `${asset.slug}-${variant.width}.webp`;
       const outPath = path.join(PUBLIC_MEDIA, fileName);
 

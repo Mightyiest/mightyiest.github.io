@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Contrast,
   Download,
+  FileText,
   Info,
   Play,
   X,
@@ -229,6 +231,35 @@ export const Lightbox: React.FC<LightboxProps> = ({
                 </a>
               )}
 
+              {plate.pdfDownload && (
+                <a
+                  href={plate.pdfDownload.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-cursor="GET"
+                  title={`Open ${plate.pdfDownload.fileName} (${plate.pdfDownload.sizeLabel})`}
+                  aria-label={`Open ${plate.pdfDownload.fileName} (${plate.pdfDownload.sizeLabel})`}
+                  className="flex items-center gap-1.5 border border-white/25 bg-black px-2.5 py-1.5 font-mono text-[10px] tracking-[0.18em] text-white uppercase transition-colors hover:border-white hover:bg-white hover:text-black"
+                >
+                  <FileText className="h-3 w-3" />
+                  <span className="hidden sm:inline">SPECIMENS PDF</span>
+                </a>
+              )}
+
+              {plate.demoDownload && (
+                <a
+                  href={plate.demoDownload.url}
+                  download={plate.demoDownload.fileName}
+                  data-cursor="GET"
+                  title={`Download ${plate.demoDownload.fileName} (${plate.demoDownload.sizeLabel})`}
+                  aria-label={`Download ${plate.demoDownload.fileName} (${plate.demoDownload.sizeLabel})`}
+                  className="flex items-center gap-1.5 border border-white/35 bg-white px-2.5 py-1.5 font-mono text-[10px] tracking-[0.18em] text-black uppercase transition-colors hover:bg-transparent hover:text-white"
+                >
+                  <Download className="h-3 w-3" />
+                  <span className="hidden sm:inline">FREE DEMO</span>
+                </a>
+              )}
+
               {plate.reelId && onOpenReel && (
                 <button
                   type="button"
@@ -429,6 +460,48 @@ export const Lightbox: React.FC<LightboxProps> = ({
                       <Download className="h-3 w-3" />
                       <span>DOWNLOAD .BLEND ({plate.blendDownload.sizeLabel})</span>
                     </a>
+                  )}
+
+                  {(plate.pdfDownload || plate.demoDownload) && (
+                    <div className="mt-3 flex flex-col gap-2">
+                      {plate.pdfDownload && (
+                        <a
+                          href={plate.pdfDownload.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          data-cursor="GET"
+                          className="flex w-full items-center justify-center gap-2 border border-white/25 bg-[#060606] px-3 py-2 font-mono text-[10px] tracking-[0.2em] text-white uppercase transition-colors hover:border-white hover:bg-white hover:text-black"
+                        >
+                          <FileText className="h-3 w-3" />
+                          <span>SPECIMENS PDF ({plate.pdfDownload.sizeLabel})</span>
+                        </a>
+                      )}
+                      {plate.demoDownload && (
+                        <a
+                          href={plate.demoDownload.url}
+                          download={plate.demoDownload.fileName}
+                          data-cursor="GET"
+                          className="flex w-full items-center justify-center gap-2 border border-white/30 bg-white px-3 py-2 font-mono text-[10px] tracking-[0.2em] text-black uppercase transition-colors hover:bg-transparent hover:text-white"
+                        >
+                          <Download className="h-3 w-3" />
+                          <span>FREE DEMO ({plate.demoDownload.sizeLabel})</span>
+                        </a>
+                      )}
+                      {plate.purchaseUrl && (
+                        <a
+                          href={plate.purchaseUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          data-cursor="GET"
+                          className="flex w-full items-center justify-center gap-2 border border-white/25 bg-black px-3 py-2 font-mono text-[10px] tracking-[0.2em] text-white uppercase transition-colors hover:border-white hover:bg-white hover:text-black"
+                        >
+                          <span>
+                            {plate.purchaseLabel?.replace(/\s*↗$/, '') || 'BUY FULL FAMILY · $10+'}
+                          </span>
+                          <ArrowUpRight className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
                   )}
 
                   {plate.reelId && onOpenReel && (

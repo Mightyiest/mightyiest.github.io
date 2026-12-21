@@ -1,11 +1,13 @@
 import manifest from './mediaManifest.json';
 import { resolvePublicAsset } from '../utils/publicAsset';
+import type { WebPreviewPayload } from '../context/FloatingPreviewContext';
 
 export type SeriesCategory =
   | '3D & COMPOSITING'
   | 'PRODUCT VIZ'
   | 'CLIENT WORK'
   | 'DESIGN'
+  | 'TYPOGRAPHY'
   | 'GRAYSCALE'
   | 'INSIGNIA'
   | 'ILLUSTRATION';
@@ -16,6 +18,7 @@ export const SERIES_FILTERS: readonly ('ALL' | SeriesCategory)[] = [
   'PRODUCT VIZ',
   'CLIENT WORK',
   'DESIGN',
+  'TYPOGRAPHY',
   'GRAYSCALE',
   'INSIGNIA',
   'ILLUSTRATION',
@@ -69,6 +72,11 @@ export interface ArtworkPlate {
   reelId?: string;
   disableColorBloom?: boolean;
   blendDownload?: BlendDownload;
+  pdfDownload?: BlendDownload;
+  demoDownload?: BlendDownload;
+  purchaseUrl?: string;
+  purchaseLabel?: string;
+  purchasePreview?: WebPreviewPayload;
   projectGroup?: ProjectGroupMeta;
   media: MediaAsset;
 }
@@ -148,6 +156,14 @@ const PROJECT_GROUPS = {
     featured: true,
     specimenSpan: 'col-6',
   },
+  sufferTypeface: {
+    id: 'stack-suffer-typeface',
+    title: 'SUFFER // TYPEFACE',
+    subtitle: 'Custom Chancery Typeface · 8 Styles + Variable',
+    circa: '2026',
+    featured: true,
+    specimenSpan: 'col-12',
+  },
   grayscale: {
     id: 'stack-grayscale',
     title: 'GRAYSCALE STUDIES',
@@ -201,6 +217,51 @@ export function getMediaAsset(slug: string): MediaAsset {
 }
 
 export const PORTRAIT_MEDIA: MediaAsset = getMediaAsset('neil-portrait');
+
+const SUFFER_PDF_DOWNLOAD: BlendDownload = {
+  url: resolvePublicAsset('/Suffer-Specimens-Dark.pdf'),
+  fileName: 'Suffer-Specimens-Dark.pdf',
+  sizeLabel: '232 KB',
+};
+
+const SUFFER_DEMO_DOWNLOAD: BlendDownload = {
+  url: resolvePublicAsset('/Suffer-Demo-v1.0.zip'),
+  fileName: 'Suffer-Demo-v1.0.zip',
+  sizeLabel: '1.5 MB',
+};
+
+const SUFFER_PURCHASE_URL = 'https://mightyiest.gumroad.com/l/suffer-font';
+const SUFFER_PURCHASE_LABEL = 'BUY FULL FAMILY · $10+ ↗';
+
+const SUFFER_GUMROAD_PREVIEW: WebPreviewPayload = {
+  kind: 'web',
+  id: 'suffer-gumroad',
+  domainLabel: 'MIGHTIEST.GUMROAD.COM/L/SUFFER-FONT',
+  footerHint: 'BUY ON GUMROAD ↗',
+  slides: [
+    {
+      hash: '#hero',
+      label: '#HERO',
+      imageUrl: resolvePublicAsset('/media/previews/preview-suffer-gumroad-1.webp'),
+      aspectRatio: 1.6,
+      alt: 'Suffer Typeface on Gumroad — Hero and pay-what-you-want checkout',
+    },
+    {
+      hash: '#tester',
+      label: '#TESTER',
+      imageUrl: resolvePublicAsset('/media/previews/preview-suffer-gumroad-2.webp'),
+      aspectRatio: 1.6,
+      alt: 'Suffer Typeface on Gumroad — Live browser type tester',
+    },
+    {
+      hash: '#specimens',
+      label: '#SPECIMENS',
+      imageUrl: resolvePublicAsset('/media/previews/preview-suffer-gumroad-3.webp'),
+      aspectRatio: 1.6,
+      alt: 'Suffer Typeface on Gumroad — Specimen contact sheet',
+    },
+  ],
+};
 
 export const CURATED_PLATES: ArtworkPlate[] = [
   // — INSIGNIA (Row 1: 7 + 5 = 12) —
@@ -1101,6 +1162,134 @@ export const CURATED_PLATES: ArtworkPlate[] = [
     specimenSpan: 'col-6',
     fitContain: true,
     media: getMediaAsset('illus-fubuki'),
+  },
+
+  // — TYPOGRAPHY (Suffer Custom Chancery Typeface — 5 darkroom specimen plates) —
+  {
+    id: 'fig-43-suffer-poster',
+    slug: 'suffer-poster',
+    fig: 'Fig. XLVIII',
+    frameCode: '43A',
+    title: 'SUFFER // SPECIMEN POSTER',
+    subtitle: 'Chancery Display Type Specimen',
+    series: 'TYPOGRAPHY',
+    medium: 'Custom Typeface / Vector Specimen',
+    origin: 'House Foundry',
+    circa: '2026',
+    dimensions: '2400 × 3200 PX',
+    statement:
+      'Custom chancery-inspired display typeface engineered across eight static styles plus a two-axis variable font, featuring compact and double-long ff ligatures and thirty bespoke symbols.',
+    specimenSpan: 'col-12',
+    featured: true,
+    fitContain: true,
+    disableColorBloom: true,
+    pdfDownload: SUFFER_PDF_DOWNLOAD,
+    demoDownload: SUFFER_DEMO_DOWNLOAD,
+    purchaseUrl: SUFFER_PURCHASE_URL,
+    purchaseLabel: SUFFER_PURCHASE_LABEL,
+    purchasePreview: SUFFER_GUMROAD_PREVIEW,
+    projectGroup: PROJECT_GROUPS.sufferTypeface,
+    media: getMediaAsset('suffer-poster'),
+  },
+  {
+    id: 'fig-44-suffer-letters',
+    slug: 'suffer-letters',
+    fig: 'Fig. XLIX',
+    frameCode: '44A',
+    title: 'SUFFER // LETTERS & LIGATURES',
+    subtitle: 'Uppercase, Lowercase & ff Alternates',
+    series: 'TYPOGRAPHY',
+    medium: 'Custom Typeface / Glyph Sheet',
+    origin: 'House Foundry',
+    circa: '2026',
+    dimensions: '2400 × 3200 PX',
+    statement:
+      'Complete A–Z and a–z character set alongside OpenType kerning, compact liga ff ligatures, and extended dlig/ss01 double-long ff alternates.',
+    specimenSpan: 'col-12',
+    fitContain: true,
+    disableColorBloom: true,
+    pdfDownload: SUFFER_PDF_DOWNLOAD,
+    demoDownload: SUFFER_DEMO_DOWNLOAD,
+    purchaseUrl: SUFFER_PURCHASE_URL,
+    purchaseLabel: SUFFER_PURCHASE_LABEL,
+    purchasePreview: SUFFER_GUMROAD_PREVIEW,
+    projectGroup: PROJECT_GROUPS.sufferTypeface,
+    media: getMediaAsset('suffer-letters'),
+  },
+  {
+    id: 'fig-45-suffer-symbols',
+    slug: 'suffer-symbols',
+    fig: 'Fig. L',
+    frameCode: '45A',
+    title: 'SUFFER // 30 SYMBOLS',
+    subtitle: 'Custom Punctuation & Ornamental Marks',
+    series: 'TYPOGRAPHY',
+    medium: 'Custom Typeface / Symbol Inventory',
+    origin: 'House Foundry',
+    circa: '2026',
+    dimensions: '2400 × 3200 PX',
+    statement:
+      'Thirty matching calligraphic punctuation marks and editorial symbols drawn directly to the chancery stroke axis and contrast profile.',
+    specimenSpan: 'col-12',
+    fitContain: true,
+    disableColorBloom: true,
+    pdfDownload: SUFFER_PDF_DOWNLOAD,
+    demoDownload: SUFFER_DEMO_DOWNLOAD,
+    purchaseUrl: SUFFER_PURCHASE_URL,
+    purchaseLabel: SUFFER_PURCHASE_LABEL,
+    purchasePreview: SUFFER_GUMROAD_PREVIEW,
+    projectGroup: PROJECT_GROUPS.sufferTypeface,
+    media: getMediaAsset('suffer-symbols'),
+  },
+  {
+    id: 'fig-46-suffer-phrases',
+    slug: 'suffer-phrases',
+    fig: 'Fig. LI',
+    frameCode: '46A',
+    title: 'SUFFER // PHRASES & VERSES',
+    subtitle: '1 Corinthians 13:4–8 (NIV) Setting',
+    series: 'TYPOGRAPHY',
+    medium: 'Custom Typeface / Running Copy Proof',
+    origin: 'House Foundry',
+    circa: '2026',
+    dimensions: '2400 × 3200 PX',
+    statement:
+      'Editorial cadence proof testing Suffer across long-form verses and display headlines, verifying word-spacing rhythm and double-long ligature balance.',
+    specimenSpan: 'col-12',
+    fitContain: true,
+    disableColorBloom: true,
+    pdfDownload: SUFFER_PDF_DOWNLOAD,
+    demoDownload: SUFFER_DEMO_DOWNLOAD,
+    purchaseUrl: SUFFER_PURCHASE_URL,
+    purchaseLabel: SUFFER_PURCHASE_LABEL,
+    purchasePreview: SUFFER_GUMROAD_PREVIEW,
+    projectGroup: PROJECT_GROUPS.sufferTypeface,
+    media: getMediaAsset('suffer-phrases'),
+  },
+  {
+    id: 'fig-47-suffer-styles',
+    slug: 'suffer-styles',
+    fig: 'Fig. LII',
+    frameCode: '47A',
+    title: 'SUFFER // WEIGHTS & SLANTS',
+    subtitle: '8 Static Masters + 2-Axis Variable Proof',
+    series: 'TYPOGRAPHY',
+    medium: 'Custom Typeface / Family Matrix',
+    origin: 'House Foundry',
+    circa: '2026',
+    dimensions: '2400 × 3200 PX',
+    statement:
+      'Weight and slant progression chart spanning all eight static styles alongside continuous two-axis variable interpolation from Light through Black Italic.',
+    specimenSpan: 'col-12',
+    fitContain: true,
+    disableColorBloom: true,
+    pdfDownload: SUFFER_PDF_DOWNLOAD,
+    demoDownload: SUFFER_DEMO_DOWNLOAD,
+    purchaseUrl: SUFFER_PURCHASE_URL,
+    purchaseLabel: SUFFER_PURCHASE_LABEL,
+    purchasePreview: SUFFER_GUMROAD_PREVIEW,
+    projectGroup: PROJECT_GROUPS.sufferTypeface,
+    media: getMediaAsset('suffer-styles'),
   },
 ];
 

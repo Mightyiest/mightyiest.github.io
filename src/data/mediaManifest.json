@@ -761,5 +761,65 @@
       "w960": "/media/collaborator-thalia-960.webp",
       "w1600": "/media/collaborator-thalia-1600.webp"
     }
+  },
+  "suffer-poster": {
+    "width": 2400,
+    "height": 3200,
+    "aspectRatio": 0.75,
+    "lqip": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAACQAwCdASoYACAAPt1mq1EopSOiqAgBEBuJaQAAPZbz3sAEoZQAAP7xEDJ/yu5zTPVvvkCf/JZVbWsV8dXCUARXJrEjsZTmx0SFuHavWg5WE84KPGEPgy9Y38AAAA==",
+    "sources": {
+      "w480": "/media/suffer-poster-480.webp",
+      "w960": "/media/suffer-poster-960.webp",
+      "w1600": "/media/suffer-poster-1600.webp",
+      "w2400": "/media/suffer-poster-2400.webp"
+    }
+  },
+  "suffer-letters": {
+    "width": 2400,
+    "height": 3200,
+    "aspectRatio": 0.75,
+    "lqip": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAABQBACdASoYACAAPt1kp0+opSMiKAqpEBuJaQAAPgCiSKWxoPW17asU94dgAP7xqeraQC4BFyDbn7TAqXjlmoog2TO0TCR3WNsdSP41Fp+cfu4gWDGqhxsAN3+xaycqHVzgAA==",
+    "sources": {
+      "w480": "/media/suffer-letters-480.webp",
+      "w960": "/media/suffer-letters-960.webp",
+      "w1600": "/media/suffer-letters-1600.webp",
+      "w2400": "/media/suffer-letters-2400.webp"
+    }
+  },
+  "suffer-symbols": {
+    "width": 2400,
+    "height": 3200,
+    "aspectRatio": 0.75,
+    "lqip": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAABwAwCdASoYACAAPt1mq1EopSOiqAgBEBuJaQAAPZbyn+sxbgAA/vIrDUDCIEFo4QdHj5GuiUvhBRGH4GlIIZrTvwPhAAAA",
+    "sources": {
+      "w480": "/media/suffer-symbols-480.webp",
+      "w960": "/media/suffer-symbols-960.webp",
+      "w1600": "/media/suffer-symbols-1600.webp",
+      "w2400": "/media/suffer-symbols-2400.webp"
+    }
+  },
+  "suffer-phrases": {
+    "width": 2400,
+    "height": 3200,
+    "aspectRatio": 0.75,
+    "lqip": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAACwBACdASoYACAAPt1cpkyopSOiMBgMARAbiWkAAC51kUt+XwfMEIVSs5QuXt0AAP72hXgqnHe1Yj3aRP1+9of9Y6+1dYtgFDiBfXsCIWRWxHGEVwAAAA==",
+    "sources": {
+      "w480": "/media/suffer-phrases-480.webp",
+      "w960": "/media/suffer-phrases-960.webp",
+      "w1600": "/media/suffer-phrases-1600.webp",
+      "w2400": "/media/suffer-phrases-2400.webp"
+    }
+  },
+  "suffer-styles": {
+    "width": 2400,
+    "height": 3200,
+    "aspectRatio": 0.75,
+    "lqip": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAACQBACdASoYACAAPt1YpE0opKMiMBgMARAbiWkAAC51r9aHlq7OiePV0wulEYAA/vaEU+wfnYhjfVP+BF4uzXZenwrFZ49erIrjJtWiy2tWFNSZFgUcIYL0IdYt8KAAAAA=",
+    "sources": {
+      "w480": "/media/suffer-styles-480.webp",
+      "w960": "/media/suffer-styles-960.webp",
+      "w1600": "/media/suffer-styles-1600.webp",
+      "w2400": "/media/suffer-styles-2400.webp"
+    }
   }
 }
